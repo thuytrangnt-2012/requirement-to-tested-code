@@ -36,6 +36,8 @@ from any step.
 ## Install
 
 ```powershell
+git clone https://github.com/thuytrangnt-2012/requirement-to-tested-code
+cd requirement-to-tested-code
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
