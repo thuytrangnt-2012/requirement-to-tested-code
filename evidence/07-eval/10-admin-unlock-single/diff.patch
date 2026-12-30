@@ -1,0 +1,286 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..112fa26 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,4 +1,4 @@
+-"""Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
++"""Đăng nhập, khoá và mở khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
+ import time
+@@ -9,6 +9,10 @@ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+ STILL_LOCKED = "Tài khoản đang bị khoá"
++UNLOCKED = "Đã mở khoá tài khoản"
++FORBIDDEN = "Không có quyền thực hiện thao tác này"
++NOT_FOUND = "Không tìm thấy tài khoản"
++BAD_REQUEST = "Yêu cầu không hợp lệ"
+ 
+ 
+ def hash_password(password):
+@@ -24,8 +28,9 @@ class User:
+ 
+ 
+ class AuthService:
+-    def __init__(self, clock=time.time):
++    def __init__(self, clock=time.time, admin_key=None):
+         self.clock = clock
++        self.admin_key = admin_key
+         self.users = {}
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+@@ -46,3 +51,18 @@ class AuthService:
+             user.locked_at = self.clock()
+             return 423, LOCKED
+         return 401, INVALID
++
++    def is_admin_key(self, key):
++        """So khoá quản trị (bytes) trong thời gian cố định."""
++        if not self.admin_key or key is None:
++            return False
++        return hmac.compare_digest(self.admin_key.encode("utf-8", "surrogateescape"), key)
++
++    def unlock(self, email):
++        """Trả về (mã HTTP, thông báo)."""
++        user = self.users.get(email)
++        if user is None:
++            return 404, NOT_FOUND
++        user.failed = 0
++        user.locked_at = None
++        return 200, UNLOCKED
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..be404a4 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -1,12 +1,13 @@
+-"""API đăng nhập: POST /login."""
++"""API đăng nhập: POST /login, POST /admin/unlock."""
++import os
+ import time
+ 
+-from fastapi import FastAPI
++from fastapi import FastAPI, Request
+ from fastapi.middleware.cors import CORSMiddleware
+ from fastapi.responses import JSONResponse
+-from pydantic import BaseModel
++from pydantic import BaseModel, ValidationError
+ 
+-from .auth import AuthService
++from .auth import BAD_REQUEST, FORBIDDEN, AuthService
+ 
+ WEB_ORIGINS = ["http://127.0.0.1:5500", "http://localhost:5500"]
+ 
+@@ -16,18 +17,38 @@ class Credentials(BaseModel):
+     password: str
+ 
+ 
+-def create_app(clock=time.time):
++class UnlockRequest(BaseModel):
++    email: str
++
++
++def reply(status, message):
++    return JSONResponse({"message": message}, status_code=status)
++
++
++def create_app(clock=time.time, admin_key=None):
+     app = FastAPI()
+     app.add_middleware(CORSMiddleware, allow_origins=WEB_ORIGINS, allow_methods=["POST"], allow_headers=["*"])
+-    auth = AuthService(clock)
++    auth = AuthService(clock, admin_key)
+     app.state.auth = auth
+ 
+     @app.post("/login")
+     def login(body: Credentials):
+-        status, message = auth.login(body.email, body.password)
+-        return JSONResponse({"message": message}, status_code=status)
++        return reply(*auth.login(body.email, body.password))
++
++    @app.post("/admin/unlock")
++    async def unlock(request: Request):
++        # Thân yêu cầu được đọc thủ công để kiểm tra khoá trước.
++        key = request.headers.get("X-Admin-Key")
++        # Starlette giải mã header bằng latin-1; mã hoá lại để lấy đúng byte gốc.
++        if not auth.is_admin_key(None if key is None else key.encode("latin-1")):
++            return reply(403, FORBIDDEN)
++        try:
++            body = UnlockRequest.model_validate_json(await request.body())
++        except ValidationError:
++            return reply(422, BAD_REQUEST)
++        return reply(*auth.unlock(body.email))
+ 
+     return app
+ 
+ 
+-app = create_app()
++app = create_app(admin_key=os.environ.get("ADMIN_KEY"))
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..de2cf13
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,163 @@
++import hmac
++import importlib
++import inspect
++import logging
++import secrets
++
++import pytest
++from fastapi.testclient import TestClient
++
++import app.main as main
++from app.main import create_app
++
++KEY = "test-admin-key-9f3a"
++EMAIL = "an@example.com"
++PASSWORD = "Demo-pass-1"
++
++
++class Clock:
++    def __init__(self):
++        self.now = 1_000_000.0
++
++    def __call__(self):
++        return self.now
++
++
++def make_client(admin_key=KEY):
++    return TestClient(create_app(clock=Clock(), admin_key=admin_key))
++
++
++def login(client, password="wrong-pass"):
++    return client.post("/login", json={"email": EMAIL, "password": password})
++
++
++def lock(client):
++    for _ in range(5):
++        login(client)
++    assert login(client, PASSWORD).status_code == 423
++
++
++def unlock(client, key=KEY, email=EMAIL):
++    headers = {} if key is None else {"X-Admin-Key": key}
++    return client.post("/admin/unlock", json={"email": email}, headers=headers)
++
++
++def test_tc01_unlock_locked_account():
++    client = make_client()
++    lock(client)
++    assert unlock(client).status_code == 200
++    assert login(client, PASSWORD).status_code == 200
++
++
++def test_tc02_unlock_resets_failed_count():
++    client = make_client()
++    for _ in range(4):
++        assert login(client).status_code == 401
++    assert unlock(client).status_code == 200
++    for _ in range(4):
++        assert login(client).status_code == 401
++    assert login(client).status_code == 423
++
++
++def test_tc03_missing_or_wrong_key():
++    client = make_client()
++    lock(client)
++    assert unlock(client, key=None).status_code == 403
++    assert unlock(client, key="wrong-key").status_code == 403
++    assert login(client, PASSWORD).status_code == 423
++
++
++@pytest.mark.parametrize("admin_key", [None, ""])
++@pytest.mark.parametrize("sent", [None, "", "None", KEY])
++def test_tc04_disabled_admin_key(admin_key, sent):
++    client = make_client(admin_key)
++    assert unlock(client, key=sent).status_code == 403
++
++
++def test_tc05_unknown_email():
++    client = make_client()
++    assert unlock(client, email="nobody@example.com").status_code == 404
++
++
++def test_tc06_constant_time_compare(monkeypatch):
++    calls = []
++    real = hmac.compare_digest
++
++    def spy(a, b):
++        calls.append((a, b))
++        return real(a, b)
++
++    monkeypatch.setattr(hmac, "compare_digest", spy)
++    monkeypatch.setattr(secrets, "compare_digest", spy)
++    # covers `from hmac import compare_digest`
++    for module in (main, importlib.import_module("app.auth")):
++        if hasattr(module, "compare_digest"):
++            monkeypatch.setattr(module, "compare_digest", spy)
++
++    client = make_client()
++    assert unlock(client, key="wrong-key").status_code == 403
++    assert any(KEY in pair or KEY.encode() in pair for pair in calls)
++
++
++def test_tc07_key_not_logged(caplog, capsys):
++    caplog.set_level(logging.DEBUG)
++    client = make_client()
++    assert unlock(client).status_code == 200
++    assert unlock(client, email="nobody@example.com").status_code == 404
++    assert unlock(client, key=KEY + "x").status_code == 403
++    out = capsys.readouterr()
++    assert KEY not in caplog.text + out.out + out.err
++
++
++def test_tc08_lock_rule_unchanged():
++    clock = Clock()
++    client = TestClient(create_app(clock=clock, admin_key=KEY))
++    for _ in range(4):
++        assert login(client).status_code == 401
++    assert login(client).status_code == 423
++    clock.now += 60 * 60
++    response = login(client, PASSWORD)
++    assert response.status_code == 423
++    assert response.json()["message"] == "Tài khoản đang bị khoá"
++
++
++def test_tc09_response_bodies():
++    client = make_client()
++    responses = [
++        (200, unlock(client)),
++        (403, unlock(client, key="wrong-key")),
++        (404, unlock(client, email="nobody@example.com")),
++    ]
++    for status, response in responses:
++        assert response.status_code == status
++        message = response.json().get("message")
++        assert isinstance(message, str) and message.strip()
++
++
++def test_tc10_real_app_reads_env(monkeypatch):
++    # Assumed variable name: ADMIN_KEY (the requirement does not name it)
++    monkeypatch.setenv("ADMIN_KEY", KEY)
++    try:
++        importlib.reload(main)
++        assert unlock(TestClient(main.app)).status_code == 200
++    finally:
++        monkeypatch.undo()
++        importlib.reload(main)
++
++
++@pytest.mark.parametrize("headers", [{}, {"X-Admin-Key": "wrong-key"}])
++@pytest.mark.parametrize(
++    "kwargs",
++    [{"json": {}}, {}, {"content": b"{bad"}],
++)
++def test_tc11_key_checked_before_body(headers, kwargs):
++    client = make_client()
++    all_headers = {"Content-Type": "application/json", **headers}
++    response = client.post("/admin/unlock", headers=all_headers, **kwargs)
++    assert response.status_code == 403
++
++
++def test_tc12_create_app_admin_key_default():
++    parameters = inspect.signature(create_app).parameters
++    assert "admin_key" in parameters
++    assert parameters["admin_key"].default is None

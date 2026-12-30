@@ -1,0 +1,255 @@
+{
+ "format": "taste-look/1",
+ "kind": "dashboard",
+ "views": [
+  {
+   "height": 900,
+   "width": 1440,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 432190,
+   "samples": 71,
+   "shape": {
+    "heading": [
+     1,
+     1,
+     7,
+     2
+    ],
+    "media": null,
+    "action": [
+     25,
+     40,
+     51,
+     11
+    ],
+    "rhythm": [],
+    "tones": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3,
+     4,
+     4,
+     4,
+     3,
+     3,
+     2,
+     3,
+     3,
+     3,
+     3,
+     2,
+     3,
+     3,
+     2,
+     2,
+     2,
+     2
+    ],
+    "accent": null
+   },
+   "controls": 16,
+   "findings": [
+    {
+     "level": "review",
+     "code": "resource",
+     "where": "browser",
+     "what": "Fetch returned HTTP 404. Check the network panel."
+    }
+   ],
+   "counts": {},
+   "inspectMs": 832,
+   "image": "desktop.jpg",
+   "frames": [
+    0
+   ],
+   "elapsedMs": 891
+  },
+  {
+   "height": 844,
+   "width": 390,
+   "reduced": false,
+   "scroll": 100,
+   "firstBytes": 432190,
+   "samples": 70,
+   "shape": {
+    "heading": [
+     3,
+     0,
+     27,
+     4
+    ],
+    "media": null,
+    "action": [
+     7,
+     82,
+     85,
+     11
+    ],
+    "rhythm": []
+   },
+   "controls": 16,
+   "findings": [
+    {
+     "level": "review",
+     "code": "resource",
+     "where": "browser",
+     "what": "Fetch returned HTTP 404. Check the network panel."
+    }
+   ],
+   "counts": {},
+   "inspectMs": 291,
+   "image": "phone.jpg",
+   "frames": [
+    0,
+    100
+   ],
+   "elapsedMs": 362
+  },
+  {
+   "height": 768,
+   "width": 1024,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 432190,
+   "samples": 71,
+   "shape": {
+    "heading": [
+     2,
+     1,
+     10,
+     3
+    ],
+    "media": null,
+    "action": [
+     14,
+     49,
+     72,
+     13
+    ],
+    "rhythm": []
+   },
+   "controls": 16,
+   "findings": [
+    {
+     "level": "review",
+     "code": "resource",
+     "where": "browser",
+     "what": "Fetch returned HTTP 404. Check the network panel."
+    }
+   ],
+   "counts": {},
+   "inspectMs": 207,
+   "image": "1024x768.jpg",
+   "elapsedMs": 242
+  },
+  {
+   "height": 1024,
+   "width": 768,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 432190,
+   "samples": 71,
+   "shape": {
+    "heading": [
+     2,
+     0,
+     14,
+     4
+    ],
+    "media": null,
+    "action": [
+     4,
+     59,
+     92,
+     9
+    ],
+    "rhythm": []
+   },
+   "controls": 16,
+   "findings": [
+    {
+     "level": "review",
+     "code": "resource",
+     "where": "browser",
+     "what": "Fetch returned HTTP 404. Check the network panel."
+    }
+   ],
+   "counts": {},
+   "inspectMs": 182,
+   "image": "768x1024.jpg",
+   "elapsedMs": 256
+  },
+  {
+   "height": 720,
+   "width": 320,
+   "reduced": true,
+   "scroll": 245,
+   "firstBytes": 432190,
+   "samples": 70,
+   "shape": {
+    "heading": [
+     4,
+     0,
+     33,
+     5
+    ],
+    "media": null,
+    "action": [
+     9,
+     96,
+     82,
+     13
+    ],
+    "rhythm": []
+   },
+   "controls": 16,
+   "findings": [
+    {
+     "level": "review",
+     "code": "reflow",
+     "where": "page",
+     "what": "With 32px default type, page extends by 74px. Open reflow-32.jpg. Wrap the group before shrinking text."
+    },
+    {
+     "level": "review",
+     "code": "resource",
+     "where": "browser",
+     "what": "Fetch returned HTTP 404. Check the network panel."
+    }
+   ],
+   "counts": {
+    "reflow": 1
+   },
+   "inspectMs": 291,
+   "image": "320x720.jpg",
+   "reflow": [
+    {
+     "standard": 16,
+     "root": 16,
+     "extra": 0
+    },
+    {
+     "standard": 20,
+     "root": 20,
+     "extra": 0
+    },
+    {
+     "standard": 32,
+     "root": 32,
+     "extra": 74,
+     "image": "reflow-32.jpg"
+    }
+   ],
+   "elapsedMs": 586
+  }
+ ],
+ "readyMs": 913,
+ "sampledMs": 3251,
+ "elapsedMs": 3785,
+ "overview": "overview.jpg"
+}

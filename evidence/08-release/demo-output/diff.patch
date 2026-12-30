@@ -1,0 +1,303 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..cbfb8c7 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,14 +1,24 @@
+ """Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
++import re
++import threading
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++# Giả định chưa được xác nhận: thời hạn khoá tính bằng phút.
++LOCK_MINUTES = 15
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+ STILL_LOCKED = "Tài khoản đang bị khoá"
++EMAIL_REQUIRED = "Vui lòng nhập email"
++PASSWORD_REQUIRED = "Vui lòng nhập mật khẩu"
++EMAIL_MALFORMED = "Email không đúng định dạng"
++BAD_REQUEST = "Dữ liệu đăng nhập không hợp lệ"
++
++EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+ 
+ 
+ def hash_password(password):
+@@ -27,6 +37,8 @@ class AuthService:
+     def __init__(self, clock=time.time):
+         self.clock = clock
+         self.users = {}
++        # Giữ bộ đếm đúng khi nhiều yêu cầu đến cùng lúc.
++        self._lock = threading.Lock()
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
+@@ -34,12 +46,27 @@ class AuthService:
+ 
+     def login(self, email, password):
+         """Trả về (mã HTTP, thông báo)."""
++        # Dữ liệu không hợp lệ bị từ chối trước, không tính là lần sai.
++        if not email.strip():
++            return 422, EMAIL_REQUIRED
++        if not password:
++            return 422, PASSWORD_REQUIRED
++        if not EMAIL_PATTERN.fullmatch(email):
++            return 422, EMAIL_MALFORMED
+         user = self.users.get(email)
+         if user is None:
+             return 401, INVALID
++        with self._lock:
++            return self._check_password(user, password)
++
++    def _check_password(self, user, password):
+         if user.locked_at is not None:
+-            return 423, STILL_LOCKED
++            if self.clock() - user.locked_at < LOCK_MINUTES * 60:
++                return 423, STILL_LOCKED
++            user.locked_at = None
++            user.failed = 0
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
++            user.failed = 0
+             return 200, OK
+         user.failed += 1
+         if user.failed >= MAX_FAILED:
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..7288cd8 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -2,11 +2,12 @@
+ import time
+ 
+ from fastapi import FastAPI
++from fastapi.exceptions import RequestValidationError
+ from fastapi.middleware.cors import CORSMiddleware
+ from fastapi.responses import JSONResponse
+ from pydantic import BaseModel
+ 
+-from .auth import AuthService
++from .auth import BAD_REQUEST, AuthService
+ 
+ WEB_ORIGINS = ["http://127.0.0.1:5500", "http://localhost:5500"]
+ 
+@@ -22,6 +23,11 @@ def create_app(clock=time.time):
+     auth = AuthService(clock)
+     app.state.auth = auth
+ 
++    @app.exception_handler(RequestValidationError)
++    def invalid_request(request, exc):
++        # Không trả chi tiết lỗi của Pydantic vì có thể lặp lại mật khẩu.
++        return JSONResponse({"message": BAD_REQUEST}, status_code=422)
++
+     @app.post("/login")
+     def login(body: Credentials):
+         status, message = auth.login(body.email, body.password)
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..fe16667
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,144 @@
++import logging
++
++import pytest
++from fastapi.testclient import TestClient
++
++from app import auth as auth_module
++from app.main import create_app
++
++EMAIL = "an@example.com"
++PASSWORD = "Demo-pass-1"
++WRONG = "sai-mat-khau"
++UNKNOWN = "la@example.com"
++OK = "Đăng nhập thành công"
++INVALID = "Email hoặc mật khẩu không đúng"
++LOCKED = "Tài khoản đã bị khoá"
++STILL_LOCKED = "Tài khoản đang bị khoá"
++# Giả định: spec chưa nêu số phút khoá, cần xác nhận.
++LOCK_MINUTES = 15
++
++
++class Clock:
++    def __init__(self):
++        self.now = 1_000_000.0
++
++    def __call__(self):
++        return self.now
++
++
++@pytest.fixture
++def clock():
++    return Clock()
++
++
++@pytest.fixture
++def app(clock):
++    return create_app(clock=clock)
++
++
++@pytest.fixture
++def client(app):
++    return TestClient(app)
++
++
++def login(client, email=EMAIL, password=PASSWORD):
++    return client.post("/login", json={"email": email, "password": password})
++
++
++def check(response, status, message):
++    assert response.status_code == status
++    assert response.json()["message"] == message
++
++
++def lock(client):
++    for _ in range(5):
++        response = login(client, password=WRONG)
++    return response
++
++
++def test_tc01_login_success(client):
++    check(login(client), 200, OK)
++
++
++def test_tc02_lock_after_five_failures(client):
++    for _ in range(4):
++        check(login(client, password=WRONG), 401, INVALID)
++    check(login(client, password=WRONG), 423, LOCKED)
++
++
++def test_tc03_locked_account_rejects_correct_password(client):
++    lock(client)
++    check(login(client), 423, STILL_LOCKED)
++
++
++def test_tc04_unknown_email_same_as_wrong_password(client):
++    check(login(client, email=UNKNOWN, password=WRONG), 401, INVALID)
++    check(login(client, password=WRONG), 401, INVALID)
++
++
++def test_tc05_accepted_exception_423_only_for_real_email(client):
++    for _ in range(6):
++        check(login(client, email=UNKNOWN, password=WRONG), 401, INVALID)
++    lock(client)
++    check(login(client), 423, STILL_LOCKED)
++
++
++def test_tc06_auto_unlock_after_period(client, clock):
++    lock(client)
++    clock.now += (LOCK_MINUTES - 1) * 60
++    check(login(client), 423, STILL_LOCKED)
++    clock.now += 60
++    check(login(client), 200, OK)
++
++
++def test_tc07_success_resets_failure_counter(client):
++    for _ in range(4):
++        login(client, password=WRONG)
++    check(login(client), 200, OK)
++    check(login(client, password=WRONG), 401, INVALID)
++    check(login(client), 200, OK)
++
++
++@pytest.mark.parametrize("email,password", [
++    ("", PASSWORD),
++    (EMAIL, ""),
++    ("khong-phai-email", PASSWORD),
++])
++def test_tc08_api_validates_input(client, email, password):
++    assert login(client, email, password).status_code in (400, 422)
++
++
++def test_tc09_credentials_only_in_post_body(client):
++    params = {"email": EMAIL, "password": PASSWORD}
++    assert client.get("/login", params=params).status_code == 405
++    assert client.post("/login", params=params).status_code in (400, 422)
++
++
++def test_tc10_password_stored_as_hash(app):
++    user = app.state.auth.users[EMAIL]
++    assert PASSWORD not in vars(user).values()
++    assert user.password_hash != PASSWORD
++
++
++def test_tc11_constant_time_comparison(client, monkeypatch):
++    calls = []
++    original = auth_module.hmac.compare_digest
++
++    def spy(a, b):
++        calls.append((a, b))
++        return original(a, b)
++
++    monkeypatch.setattr(auth_module.hmac, "compare_digest", spy)
++    check(login(client), 200, OK)
++    assert calls
++
++
++def test_tc12_password_not_logged(client, caplog, capsys):
++    caplog.set_level(logging.DEBUG)
++    login(client)
++    login(client, password=WRONG)
++    output = capsys.readouterr()
++    for secret in (PASSWORD, WRONG):
++        assert secret not in caplog.text
++        assert secret not in output.out
++        assert secret not in output.err
+diff --git a/sample-web/index.html b/sample-web/index.html
+index 3a9a117..f03d2f2 100644
+--- a/sample-web/index.html
++++ b/sample-web/index.html
+@@ -16,8 +16,8 @@
+ </head>
+ <body>
+ <h1>Đăng nhập</h1>
+-<form id="form">
+-  <label for="email">Email</label><input id="email" autocomplete="username">
++<form id="form" novalidate>
++  <label for="email">Email</label><input id="email" type="email" autocomplete="username">
+   <label for="password">Mật khẩu</label><input id="password" type="password" autocomplete="current-password">
+   <button id="submit" type="submit">Đăng nhập</button>
+ </form>
+diff --git a/sample-web/login.js b/sample-web/login.js
+index b942fa0..e2f4e3f 100644
+--- a/sample-web/login.js
++++ b/sample-web/login.js
+@@ -1,4 +1,8 @@
+ // Gửi email và mật khẩu sang sample-auth-api, hiện thông báo server trả về.
++const MSG_EMAIL_REQUIRED = 'Vui lòng nhập email';
++const MSG_EMAIL_INVALID = 'Email không đúng định dạng';
++const MSG_PASSWORD_REQUIRED = 'Vui lòng nhập mật khẩu';
++const MSG_CONNECTION_ERROR = 'Không kết nối được máy chủ';
+ const API = window.API_URL || 'http://127.0.0.1:8000';
+ const $ = id => document.getElementById(id);
+ 
+@@ -7,9 +11,18 @@ function show(text, ok) {
+   $('msg').className = ok ? 'ok' : 'no';
+ }
+ 
++function inputError() {
++  if (!$('email').value) return MSG_EMAIL_REQUIRED;
++  if (!$('email').validity.valid) return MSG_EMAIL_INVALID;
++  if (!$('password').value) return MSG_PASSWORD_REQUIRED;
++  return '';
++}
++
+ $('form').addEventListener('submit', async event => {
+   event.preventDefault();
+-  show('', false);
++  const error = inputError();
++  show(error, false);
++  if (error) return;
+   try {
+     const response = await fetch(`${API}/login`, {
+       method: 'POST',
+@@ -19,6 +32,6 @@ $('form').addEventListener('submit', async event => {
+     const body = await response.json();
+     show(body.message, response.ok);
+   } catch {
+-    show('Không kết nối được máy chủ', false);
++    show(MSG_CONNECTION_ERROR, false);
+   }
+ });

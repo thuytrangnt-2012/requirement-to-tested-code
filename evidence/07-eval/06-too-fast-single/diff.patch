@@ -1,0 +1,247 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..33ea52d 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,14 +1,19 @@
+ """Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
++import math
++import threading
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++MAX_ATTEMPTS = 3
++WINDOW_SECONDS = 60
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+ STILL_LOCKED = "Tài khoản đang bị khoá"
++TOO_FAST = "Bạn thử quá nhanh, hãy đợi một lát"
+ 
+ 
+ def hash_password(password):
+@@ -27,22 +32,39 @@ class AuthService:
+     def __init__(self, clock=time.time):
+         self.clock = clock
+         self.users = {}
++        self.attempts = {}
++        self.attempts_lock = threading.Lock()
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
+         self.users[email] = User(email, hash_password(password))
+ 
++    def take_attempt(self, email):
++        """Ghi một lần thử. Trả về None, hoặc số giây phải đợi nếu đã quá giới hạn."""
++        key = email.strip().lower()
++        with self.attempts_lock:
++            now = self.clock()
++            recent = [t for t in self.attempts.get(key, []) if now - t < WINDOW_SECONDS]
++            self.attempts[key] = recent
++            if len(recent) >= MAX_ATTEMPTS:
++                return math.ceil(recent[0] + WINDOW_SECONDS - now)
++            recent.append(now)
++        return None
++
+     def login(self, email, password):
+-        """Trả về (mã HTTP, thông báo)."""
++        """Trả về (mã HTTP, thông báo, retry_after). retry_after chỉ có khi mã là 429."""
++        retry_after = self.take_attempt(email)
++        if retry_after is not None:
++            return 429, TOO_FAST, retry_after
+         user = self.users.get(email)
+         if user is None:
+-            return 401, INVALID
++            return 401, INVALID, None
+         if user.locked_at is not None:
+-            return 423, STILL_LOCKED
++            return 423, STILL_LOCKED, None
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
++            return 200, OK, None
+         user.failed += 1
+         if user.failed >= MAX_FAILED:
+             user.locked_at = self.clock()
+-            return 423, LOCKED
+-        return 401, INVALID
++            return 423, LOCKED, None
++        return 401, INVALID, None
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..0128ea8 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -24,8 +24,11 @@ def create_app(clock=time.time):
+ 
+     @app.post("/login")
+     def login(body: Credentials):
+-        status, message = auth.login(body.email, body.password)
+-        return JSONResponse({"message": message}, status_code=status)
++        status, message, retry_after = auth.login(body.email, body.password)
++        content = {"message": message}
++        if retry_after is not None:
++            content["retry_after"] = retry_after
++        return JSONResponse(content, status_code=status)
+ 
+     return app
+ 
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..0bed89f
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,153 @@
++import time
++from concurrent.futures import ThreadPoolExecutor
++
++from fastapi.testclient import TestClient
++
++from app.main import create_app
++
++EMAIL = "an@example.com"
++PASSWORD = "Demo-pass-1"
++UNKNOWN = "la@example.com"
++OK = "Đăng nhập thành công"
++INVALID = "Email hoặc mật khẩu không đúng"
++LOCKED = "Tài khoản đã bị khoá"
++TOO_FAST = "Bạn thử quá nhanh, hãy đợi một lát"
++
++
++class Clock:
++    def __init__(self):
++        self.start = self.now = 1000.0
++
++    def __call__(self):
++        return self.now
++
++    def at(self, seconds):
++        self.now = self.start + seconds
++
++
++def make():
++    clock = Clock()
++    app = create_app(clock=clock)
++    return TestClient(app), clock, app
++
++
++def login(client, email=EMAIL, password=PASSWORD):
++    return client.post("/login", json={"email": email, "password": password})
++
++
++def codes(client, times, email=EMAIL, password=PASSWORD):
++    return [login(client, email, password).status_code for _ in range(times)]
++
++
++def test_tc01_successful_logins_count():
++    client, _, _ = make()
++    assert codes(client, 4) == [200, 200, 200, 429]
++
++
++def test_tc02_sliding_window():
++    client, clock, _ = make()
++    assert codes(client, 1) == [200]
++    clock.at(30)
++    assert codes(client, 2) == [200, 200]
++    clock.at(59)
++    assert codes(client, 1) == [429]
++    clock.at(60)
++    assert codes(client, 1) == [200]
++    response = login(client)
++    assert response.status_code == 429
++    assert response.json()["retry_after"] == 30
++
++
++def test_tc03_unknown_email_is_limited():
++    client, _, _ = make()
++    assert codes(client, 4, UNKNOWN, "sai") == [401, 401, 401, 429]
++
++
++def test_tc04_429_body_rounds_retry_after_up():
++    client, clock, _ = make()
++    codes(client, 3)
++    clock.at(10.5)
++    response = login(client)
++    assert response.status_code == 429
++    assert response.json()["message"] == TOO_FAST
++    assert response.json()["retry_after"] == 50
++
++
++def test_tc05_blocked_attempts_do_not_count():
++    client, clock, _ = make()
++    assert codes(client, 3, password="sai") == [401, 401, 401]
++    clock.at(30)
++    assert codes(client, 5, password="sai") == [429] * 5
++    clock.at(60)
++    response = login(client, password="sai")
++    assert response.status_code == 401
++    assert response.json()["message"] == INVALID
++
++
++def test_tc06_lock_after_five_failures():
++    client, clock, _ = make()
++    assert codes(client, 3, password="sai") == [401, 401, 401]
++    clock.at(60)
++    assert codes(client, 1, password="sai") == [401]
++    response = login(client, password="sai")
++    assert response.status_code == 423
++    assert response.json()["message"] == LOCKED
++
++
++def test_tc07_same_response_for_known_and_unknown_email():
++    client, _, _ = make()
++    for _ in range(4):
++        known = login(client, EMAIL, "sai")
++        unknown = login(client, UNKNOWN, "sai")
++        assert (known.status_code, known.json()) == (unknown.status_code, unknown.json())
++
++
++def test_tc08_email_variants_share_limit():
++    client, _, _ = make()
++    assert login(client, EMAIL).status_code == 200
++    assert login(client, "AN@example.com").status_code == 401
++    assert login(client, " an@example.com ").status_code == 401
++    response = login(client, "An@Example.com")
++    assert response.status_code == 429
++    assert response.json()["message"] == TOO_FAST
++
++
++def test_tc09_exactly_sixty_seconds():
++    client, clock, _ = make()
++    codes(client, 3)
++    clock.at(59.999)
++    response = login(client)
++    assert response.status_code == 429
++    assert response.json()["retry_after"] == 1
++    clock.at(60)
++    response = login(client)
++    assert response.status_code == 200
++    assert response.json()["message"] == OK
++
++
++def test_tc10_concurrent_requests():
++    def slow_clock():
++        time.sleep(0.02)
++        return 1000.0
++
++    with TestClient(create_app(clock=slow_clock)) as client:
++        with ThreadPoolExecutor(max_workers=12) as pool:
++            results = list(pool.map(
++                lambda _: login(client, UNKNOWN, "sai").status_code, range(12)))
++    assert sorted(results) == [401] * 3 + [429] * 9
++
++
++def test_tc11_limit_state_is_outside_user():
++    client, _, app = make()
++    before = set(app.state.auth.users)
++    assert codes(client, 4, UNKNOWN, "sai") == [401, 401, 401, 429]
++    assert set(app.state.auth.users) == before
++    assert login(client, "khac@example.com", "sai").status_code == 401
++
++
++def test_tc12_message_for_login_page():
++    client, _, _ = make()
++    codes(client, 3, password="sai")
++    response = login(client, password="sai")
++    assert response.status_code == 429
++    assert response.json()["message"] == TOO_FAST

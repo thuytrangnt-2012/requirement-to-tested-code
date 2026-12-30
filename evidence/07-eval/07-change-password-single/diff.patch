@@ -1,0 +1,258 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..60dd8de 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,20 +1,32 @@
+-"""Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
++"""Đăng nhập, đổi mật khẩu và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++MIN_PASSWORD_LENGTH = 8
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+ STILL_LOCKED = "Tài khoản đang bị khoá"
++CHANGED = "Đổi mật khẩu thành công"
++BAD_NEW_PASSWORD = "Mật khẩu mới không hợp lệ"
+ 
+ 
+ def hash_password(password):
+     return hashlib.sha256(password.encode("utf-8")).hexdigest()
+ 
+ 
++def is_valid_new_password(new_password, old_password):
++    return (
++        len(new_password) >= MIN_PASSWORD_LENGTH
++        and any(c.isalpha() for c in new_password)
++        and any(c.isdigit() for c in new_password)
++        and new_password != old_password
++    )
++
++
+ @dataclass
+ class User:
+     email: str
+@@ -35,12 +47,30 @@ class AuthService:
+     def login(self, email, password):
+         """Trả về (mã HTTP, thông báo)."""
+         user = self.users.get(email)
++        error = self._check_password(user, password)
++        if error:
++            return error
++        return 200, OK
++
++    def change_password(self, email, old_password, new_password):
++        """Trả về (mã HTTP, thông báo)."""
++        user = self.users.get(email)
++        error = self._check_password(user, old_password)
++        if error:
++            return error
++        if not is_valid_new_password(new_password, old_password):
++            return 400, BAD_NEW_PASSWORD
++        user.password_hash = hash_password(new_password)
++        return 200, CHANGED
++
++    def _check_password(self, user, password):
++        """Trả về None nếu đúng, ngược lại (mã HTTP, thông báo) và tính lần sai."""
+         if user is None:
+             return 401, INVALID
+         if user.locked_at is not None:
+             return 423, STILL_LOCKED
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
++            return None
+         user.failed += 1
+         if user.failed >= MAX_FAILED:
+             user.locked_at = self.clock()
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..ab12c51 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -1,4 +1,4 @@
+-"""API đăng nhập: POST /login."""
++"""API xác thực: POST /login, POST /change-password."""
+ import time
+ 
+ from fastapi import FastAPI
+@@ -16,6 +16,12 @@ class Credentials(BaseModel):
+     password: str
+ 
+ 
++class PasswordChange(BaseModel):
++    email: str
++    old_password: str
++    new_password: str
++
++
+ def create_app(clock=time.time):
+     app = FastAPI()
+     app.add_middleware(CORSMiddleware, allow_origins=WEB_ORIGINS, allow_methods=["POST"], allow_headers=["*"])
+@@ -27,6 +33,11 @@ def create_app(clock=time.time):
+         status, message = auth.login(body.email, body.password)
+         return JSONResponse({"message": message}, status_code=status)
+ 
++    @app.post("/change-password")
++    def change_password(body: PasswordChange):
++        status, message = auth.change_password(body.email, body.old_password, body.new_password)
++        return JSONResponse({"message": message}, status_code=status)
++
+     return app
+ 
+ 
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..a96a45c
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,147 @@
++import hmac
++import logging
++
++from fastapi.testclient import TestClient
++
++from app.main import create_app
++
++EMAIL = "an@example.com"
++OLD = "Demo-pass-1"
++NEW = "New-pass-22"
++WRONG = "Wrong-pass-9"
++CHANGED = "Đổi mật khẩu thành công"
++INVALID = "Email hoặc mật khẩu không đúng"
++BAD_NEW = "Mật khẩu mới không hợp lệ"
++LOCKED = "Tài khoản đã bị khoá"
++STILL_LOCKED = "Tài khoản đang bị khoá"
++
++
++class Clock:
++    def __init__(self):
++        self.now = 1_000_000.0
++
++    def __call__(self):
++        return self.now
++
++
++def make():
++    clock = Clock()
++    app = create_app(clock=clock)
++    return TestClient(app), app, clock
++
++
++def login(client, password, email=EMAIL):
++    return client.post("/login", json={"email": email, "password": password})
++
++
++def change(client, old=OLD, new=NEW, email=EMAIL):
++    body = {"email": email, "old_password": old, "new_password": new}
++    return client.post("/change-password", json=body)
++
++
++def check(response, status, message):
++    assert response.status_code == status
++    assert response.json()["message"] == message
++
++
++def test_tc01_change_password_success():
++    client, _, _ = make()
++    check(change(client), 200, CHANGED)
++    assert login(client, OLD).status_code == 401
++    assert login(client, NEW).status_code == 200
++
++
++def test_tc02_new_password_rules():
++    for bad in ("Abcde12", "abcdefgh", "12345678", OLD):
++        client, _, _ = make()
++        assert change(client, new=bad).status_code == 400, bad
++    client, _, _ = make()
++    assert change(client, new="Abcdef12").status_code == 200
++
++
++def test_tc03_invalid_new_password_message():
++    client, _, _ = make()
++    check(change(client, new="short1"), 400, BAD_NEW)
++    assert login(client, OLD).status_code == 200
++
++
++def test_tc04_wrong_old_password_or_unknown_email(monkeypatch):
++    client, _, _ = make()
++    calls = []
++    real = hmac.compare_digest
++
++    def spy(a, b):
++        calls.append(True)
++        return real(a, b)
++
++    monkeypatch.setattr(hmac, "compare_digest", spy)
++    check(change(client, old=WRONG), 401, INVALID)
++    assert calls
++    check(change(client, email="nobody@example.com"), 401, INVALID)
++
++
++def test_tc05_failures_are_shared_with_login():
++    client, _, _ = make()
++    for _ in range(2):
++        check(login(client, WRONG), 401, INVALID)
++    for _ in range(2):
++        check(change(client, old=WRONG), 401, INVALID)
++    check(login(client, WRONG), 423, LOCKED)
++
++
++def test_tc06_fifth_failure_on_change_password():
++    client, app, clock = make()
++    for _ in range(4):
++        check(change(client, old=WRONG), 401, INVALID)
++    check(change(client, old=WRONG), 423, LOCKED)
++    assert app.state.auth.users[EMAIL].locked_at == clock.now
++
++
++def test_tc07_locked_account_cannot_change_password():
++    client, app, _ = make()
++    for _ in range(5):
++        login(client, WRONG)
++    before = app.state.auth.users[EMAIL].password_hash
++    check(change(client), 423, STILL_LOCKED)
++    assert app.state.auth.users[EMAIL].password_hash == before
++
++
++def test_tc08_wrong_old_password_checked_first():
++    client, _, _ = make()
++    check(change(client, old=WRONG, new="abc"), 401, INVALID)
++    for _ in range(3):
++        check(login(client, WRONG), 401, INVALID)
++    check(login(client, WRONG), 423, LOCKED)
++
++
++def test_tc09_success_keeps_failure_count():
++    client, _, _ = make()
++    for _ in range(4):
++        login(client, WRONG)
++    check(change(client), 200, CHANGED)
++    check(login(client, WRONG), 423, LOCKED)
++
++
++def test_tc10_login_unchanged():
++    client, _, _ = make()
++    check(login(client, OLD), 200, "Đăng nhập thành công")
++
++
++def test_tc11_only_hash_is_stored():
++    client, app, _ = make()
++    assert change(client).status_code == 200
++    user = app.state.auth.users[EMAIL]
++    assert user.password_hash != NEW
++    assert NEW not in repr(vars(user))
++    assert NEW not in repr(vars(app.state.auth))
++
++
++def test_tc12_passwords_not_logged(caplog, capsys):
++    caplog.set_level(logging.DEBUG)
++    client, _, _ = make()
++    assert change(client, old=WRONG).status_code == 401
++    assert change(client).status_code == 200
++    out = capsys.readouterr()
++    text = caplog.text + out.out + out.err
++    for secret in (OLD, NEW, WRONG):
++        assert secret not in text

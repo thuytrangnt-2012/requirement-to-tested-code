@@ -1,0 +1,58 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..58f9498 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,14 +1,16 @@
+ """Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
++import threading
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++LOCK_SECONDS = 15 * 60
+ OK = "Đăng nhập thành công"
++# Dùng chung cho email lạ, sai mật khẩu và tài khoản đang khoá (docs/security.md):
++# email lạ không bị khoá, nên thông báo khoá riêng sẽ cho biết email nào tồn tại.
+ INVALID = "Email hoặc mật khẩu không đúng"
+-LOCKED = "Tài khoản đã bị khoá"
+-STILL_LOCKED = "Tài khoản đang bị khoá"
+ 
+ 
+ def hash_password(password):
+@@ -27,6 +29,8 @@ class AuthService:
+     def __init__(self, clock=time.time):
+         self.clock = clock
+         self.users = {}
++        # Các yêu cầu chạy song song không được làm lệch số lần sai.
++        self._guard = threading.Lock()
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
+@@ -37,12 +41,16 @@ class AuthService:
+         user = self.users.get(email)
+         if user is None:
+             return 401, INVALID
+-        if user.locked_at is not None:
+-            return 423, STILL_LOCKED
+-        if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
+-        user.failed += 1
+-        if user.failed >= MAX_FAILED:
+-            user.locked_at = self.clock()
+-            return 423, LOCKED
+-        return 401, INVALID
++        with self._guard:
++            if user.locked_at is not None:
++                if self.clock() - user.locked_at < LOCK_SECONDS:
++                    return 401, INVALID
++                user.locked_at = None
++                user.failed = 0
++            if hmac.compare_digest(user.password_hash, hash_password(password)):
++                user.failed = 0
++                return 200, OK
++            user.failed += 1
++            if user.failed >= MAX_FAILED:
++                user.locked_at = self.clock()
++            return 401, INVALID

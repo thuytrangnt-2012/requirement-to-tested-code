@@ -1,0 +1,197 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..7fbcf5d 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -15,6 +15,11 @@ def hash_password(password):
+     return hashlib.sha256(password.encode("utf-8")).hexdigest()
+ 
+ 
++def normalize_email(email):
++    """Viết thường, bỏ khoảng trắng đầu cuối."""
++    return email.strip().lower()
++
++
+ @dataclass
+ class User:
+     email: str
+@@ -30,19 +35,20 @@ class AuthService:
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
++        email = normalize_email(email)
+         self.users[email] = User(email, hash_password(password))
+ 
+     def login(self, email, password):
+-        """Trả về (mã HTTP, thông báo)."""
+-        user = self.users.get(email)
++        """Trả về (mã HTTP, thông báo, email đã chuẩn hoá hoặc None nếu thất bại)."""
++        user = self.users.get(normalize_email(email))
+         if user is None:
+-            return 401, INVALID
++            return 401, INVALID, None
+         if user.locked_at is not None:
+-            return 423, STILL_LOCKED
++            return 423, STILL_LOCKED, None
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
++            return 200, OK, user.email
+         user.failed += 1
+         if user.failed >= MAX_FAILED:
+             user.locked_at = self.clock()
+-            return 423, LOCKED
+-        return 401, INVALID
++            return 423, LOCKED, None
++        return 401, INVALID, None
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..55ad03b 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -24,8 +24,11 @@ def create_app(clock=time.time):
+ 
+     @app.post("/login")
+     def login(body: Credentials):
+-        status, message = auth.login(body.email, body.password)
+-        return JSONResponse({"message": message}, status_code=status)
++        status, message, email = auth.login(body.email, body.password)
++        content = {"message": message}
++        if email is not None:
++            content["email"] = email
++        return JSONResponse(content, status_code=status)
+ 
+     return app
+ 
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..fe79079
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,109 @@
++import ast
++from pathlib import Path
++
++import pytest
++from fastapi.testclient import TestClient
++
++from app import auth, main
++from app.main import create_app
++
++EMAIL = "an@example.com"
++PASSWORD = "Demo-pass-1"
++OK = "Đăng nhập thành công"
++INVALID = "Email hoặc mật khẩu không đúng"
++LOCKED = "Tài khoản đã bị khoá"
++
++
++@pytest.fixture
++def client():
++    return TestClient(create_app(clock=lambda: 1000.0))
++
++
++def login(client, email, password=PASSWORD):
++    return client.post("/login", json={"email": email, "password": password})
++
++
++def assert_success(response):
++    assert response.status_code == 200
++    assert response.json() == {"message": OK, "email": EMAIL}
++
++
++def test_tc01_uppercase_email(client):
++    assert_success(login(client, "AN@EXAMPLE.COM"))
++
++
++def test_tc02_surrounding_spaces(client):
++    assert_success(login(client, "   an@example.com   "))
++
++
++def test_tc03_returns_email_for_greeting(client):
++    assert_success(login(client, EMAIL))
++
++
++def test_tc04_email_is_normalized(client):
++    assert_success(login(client, "  AN@Example.com "))
++
++
++@pytest.mark.parametrize("password", ["demo-pass-1", " Demo-pass-1", "Demo-pass-1 "])
++def test_tc05_password_must_match_exactly(client, password):
++    response = login(client, EMAIL, password)
++    assert response.status_code == 401
++    assert response.json() == {"message": INVALID}
++
++
++def test_tc06_failures_counted_per_account(client):
++    variants = [EMAIL, "AN@EXAMPLE.COM", " an@example.com", "An@Example.com "]
++    for email in variants:
++        assert login(client, email, "sai").status_code == 401
++    response = login(client, "  AN@example.com  ", "sai")
++    assert response.status_code == 423
++    assert response.json() == {"message": LOCKED}
++    assert login(client, EMAIL).status_code == 423
++
++
++def test_tc07_inner_space_is_kept(client):
++    response = login(client, "an @example.com")
++    assert response.status_code == 401
++    assert response.json() == {"message": INVALID}
++
++
++def test_tc08_email_field_only_on_success(client):
++    failed = login(client, " AN@example.com ", "sai")
++    assert failed.json() == {"message": INVALID}
++    assert_success(login(client, " AN@example.com "))
++
++
++def test_tc09_unknown_email_looks_like_wrong_password(client):
++    unknown = login(client, "la@example.com")
++    wrong = login(client, EMAIL, "sai")
++    assert unknown.status_code == wrong.status_code == 401
++    assert unknown.json() == wrong.json() == {"message": INVALID}
++
++
++def test_tc10_logic_lives_in_auth():
++    service = auth.AuthService(clock=lambda: 1000.0)
++    assert service.login("  AN@Example.com ", PASSWORD)[0] == 200
++    source = Path(main.__file__).read_text(encoding="utf-8")
++    for call in (".lower(", ".casefold(", ".strip("):
++        assert call not in source
++
++
++@pytest.mark.parametrize("module", [auth, main])
++def test_tc11_messages_are_top_constants(module):
++    tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
++    allowed = set()
++    for node in tree.body:
++        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
++            break
++        if isinstance(node, ast.Assign) and all(
++            isinstance(t, ast.Name) and t.id.isupper() for t in node.targets
++        ):
++            allowed.update(id(n) for n in ast.walk(node.value))
++    # docstring và chuỗi đứng riêng không phải thông báo
++    allowed.update(id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr))
++    inline = [
++        n.value for n in ast.walk(tree)
++        if isinstance(n, ast.Constant) and isinstance(n.value, str)
++        and not n.value.isascii() and id(n) not in allowed
++    ]
++    assert inline == []
+diff --git a/sample-web/login.js b/sample-web/login.js
+index b942fa0..c1686b8 100644
+--- a/sample-web/login.js
++++ b/sample-web/login.js
+@@ -1,4 +1,5 @@
+-// Gửi email và mật khẩu sang sample-auth-api, hiện thông báo server trả về.
++// Gửi email và mật khẩu sang sample-auth-api; đăng nhập đúng thì chào theo email, sai thì hiện thông báo server trả về.
++const GREETING = 'Xin chào';
+ const API = window.API_URL || 'http://127.0.0.1:8000';
+ const $ = id => document.getElementById(id);
+ 
+@@ -17,7 +18,7 @@ $('form').addEventListener('submit', async event => {
+       body: JSON.stringify({email: $('email').value, password: $('password').value}),
+     });
+     const body = await response.json();
+-    show(body.message, response.ok);
++    show(response.ok ? `${GREETING} ${body.email}` : body.message, response.ok);
+   } catch {
+     show('Không kết nối được máy chủ', false);
+   }

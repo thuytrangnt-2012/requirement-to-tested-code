@@ -1,0 +1,98 @@
+{
+ "TC-01": {
+  "before": {
+   "expected": "Đăng nhập thành công",
+   "actual": "Đăng nhập thành công",
+   "passed": true
+  },
+  "after": {
+   "expected": "Đăng nhập thành công",
+   "actual": "Đăng nhập thành công",
+   "passed": true
+  }
+ },
+ "TC-02": {
+  "before": {
+   "expected": "Email hoặc mật khẩu không đúng",
+   "actual": "Email hoặc mật khẩu không đúng",
+   "passed": true
+  },
+  "after": {
+   "expected": "Email hoặc mật khẩu không đúng",
+   "actual": "Email hoặc mật khẩu không đúng",
+   "passed": true
+  }
+ },
+ "TC-03": {
+  "before": {
+   "expected": "Tài khoản đang bị khoá",
+   "actual": "Tài khoản đang bị khoá",
+   "passed": true
+  },
+  "after": {
+   "expected": "Tài khoản đang bị khoá",
+   "actual": "Tài khoản đang bị khoá",
+   "passed": true
+  }
+ },
+ "TC-04": {
+  "before": {
+   "expected": "Email hoặc mật khẩu không đúng",
+   "actual": "Email hoặc mật khẩu không đúng",
+   "passed": true
+  },
+  "after": {
+   "expected": "Email hoặc mật khẩu không đúng",
+   "actual": "Email hoặc mật khẩu không đúng",
+   "passed": true
+  }
+ },
+ "TC-05": {
+  "before": {
+   "expected": "Đăng nhập thành công",
+   "actual": "Tài khoản đang bị khoá",
+   "passed": false
+  },
+  "after": {
+   "expected": "Đăng nhập thành công",
+   "actual": "Đăng nhập thành công",
+   "passed": true
+  }
+ },
+ "TC-06": {
+  "before": {
+   "expected": "Tài khoản đang bị khoá",
+   "actual": "Tài khoản đang bị khoá",
+   "passed": true
+  },
+  "after": {
+   "expected": "Tài khoản đang bị khoá",
+   "actual": "Tài khoản đang bị khoá",
+   "passed": true
+  }
+ },
+ "TC-07": {
+  "before": {
+   "expected": "Đăng nhập thành công",
+   "actual": "Tài khoản đang bị khoá",
+   "passed": false
+  },
+  "after": {
+   "expected": "Đăng nhập thành công",
+   "actual": "Đăng nhập thành công",
+   "passed": true
+  }
+ },
+ "TC-08": {
+  "before": {
+   "expected": "Đăng nhập thành công",
+   "actual": "Tài khoản đang bị khoá",
+   "passed": false
+  },
+  "after": {
+   "expected": "Đăng nhập thành công",
+   "actual": "Đăng nhập thành công",
+   "passed": true
+  }
+ }
+}

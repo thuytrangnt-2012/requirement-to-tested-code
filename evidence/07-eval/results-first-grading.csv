@@ -1,0 +1,7 @@
+﻿case,arm,correct,hidden_passed,hidden_total,own_tests,tokens,coding_tokens,seconds,status,reason
+01-lockout,oneshot,False,4,6,,6251,6251,13.8,done,
+01-lockout,orchestrator,False,4,6,pass,140615,67032,161.6,done,
+01-lockout,single,False,4,6,pass,93757,20174,136.3,done,
+02-email-case,oneshot,True,10,10,,6501,6501,12.9,done,
+02-email-case,orchestrator,True,10,10,pass,121675,53334,140.0,done,
+02-email-case,single,True,10,10,pass,87919,19578,126.4,done,

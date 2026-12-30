@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Trang đăng nhập mẫu</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:440px;height:330px;font:14px/1.4 "Segoe UI",Arial,sans-serif;background:#f3f4f6;color:#17191c;padding:16px 40px}
+  h1{font-size:18px;margin-bottom:8px}
+  label{display:block;margin:6px 0 2px}
+  input{width:100%;padding:6px 9px;border:1px solid #c5c9d0;border-radius:6px;font:inherit}
+  button{margin-top:10px;width:100%;padding:8px;border:0;border-radius:6px;background:#17191c;color:#fff;font:inherit;font-weight:600}
+  #msg{min-height:40px;margin-top:8px;font-weight:600}
+  #msg.ok{color:#157a41}#msg.no{color:#b3261e}
+</style>
+</head>
+<body>
+<h1>Đăng nhập</h1>
+<form id="form">
+  <label for="email">Email</label><input id="email" autocomplete="username">
+  <label for="password">Mật khẩu</label><input id="password" type="password" autocomplete="current-password">
+  <button id="submit" type="submit">Đăng nhập</button>
+</form>
+<div id="msg" role="status"></div>
+<script src="login.js"></script>
+</body>
+</html>

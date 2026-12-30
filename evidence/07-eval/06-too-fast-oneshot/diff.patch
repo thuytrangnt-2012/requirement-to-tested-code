@@ -1,0 +1,91 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..e4af2c6 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,20 +1,31 @@
+-"""Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
++"""Đăng nhập, giới hạn tần suất và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
++import math
++import threading
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++MAX_ATTEMPTS = 3
++WINDOW_SECONDS = 60
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+ STILL_LOCKED = "Tài khoản đang bị khoá"
++TOO_FAST = "Bạn thử quá nhanh, hãy đợi một lát"
+ 
+ 
+ def hash_password(password):
+     return hashlib.sha256(password.encode("utf-8")).hexdigest()
+ 
+ 
++class TooManyAttempts(Exception):
++    def __init__(self, retry_after):
++        super().__init__(TOO_FAST)
++        self.retry_after = retry_after
++
++
+ @dataclass
+ class User:
+     email: str
+@@ -27,13 +38,27 @@ class AuthService:
+     def __init__(self, clock=time.time):
+         self.clock = clock
+         self.users = {}
++        # Thời điểm các lần thử còn trong cửa sổ, theo email (cả email lạ).
++        self.attempts = {}
++        self.attempts_lock = threading.Lock()
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
+         self.users[email] = User(email, hash_password(password))
+ 
++    def _record_attempt(self, email):
++        """Ghi một lần thử. Vượt giới hạn thì báo TooManyAttempts và không ghi."""
++        # Khoá để các yêu cầu gửi cùng lúc không lọt qua giới hạn.
++        with self.attempts_lock:
++            now = self.clock()
++            recent = [t for t in self.attempts.get(email, []) if t + WINDOW_SECONDS > now]
++            if len(recent) >= MAX_ATTEMPTS:
++                raise TooManyAttempts(math.ceil(recent[0] + WINDOW_SECONDS - now))
++            self.attempts[email] = recent + [now]
++
+     def login(self, email, password):
+-        """Trả về (mã HTTP, thông báo)."""
++        """Trả về (mã HTTP, thông báo). Thử quá nhanh thì báo TooManyAttempts."""
++        self._record_attempt(email)
+         user = self.users.get(email)
+         if user is None:
+             return 401, INVALID
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..fa1a4cb 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
+ from fastapi.responses import JSONResponse
+ from pydantic import BaseModel
+ 
+-from .auth import AuthService
++from .auth import AuthService, TooManyAttempts
+ 
+ WEB_ORIGINS = ["http://127.0.0.1:5500", "http://localhost:5500"]
+ 
+@@ -24,7 +24,10 @@ def create_app(clock=time.time):
+ 
+     @app.post("/login")
+     def login(body: Credentials):
+-        status, message = auth.login(body.email, body.password)
++        try:
++            status, message = auth.login(body.email, body.password)
++        except TooManyAttempts as error:
++            return JSONResponse({"message": str(error), "retry_after": error.retry_after}, status_code=429)
+         return JSONResponse({"message": message}, status_code=status)
+ 
+     return app

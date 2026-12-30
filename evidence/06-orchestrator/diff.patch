@@ -1,0 +1,97 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..28529b6 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -5,6 +5,7 @@ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++LOCK_SECONDS = 15 * 60
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+@@ -38,8 +39,11 @@ class AuthService:
+         if user is None:
+             return 401, INVALID
+         if user.locked_at is not None:
+-            return 423, STILL_LOCKED
++            if self.clock() - user.locked_at < LOCK_SECONDS:
++                return 423, STILL_LOCKED
++            user.locked_at, user.failed = None, 0
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
++            user.failed = 0
+             return 200, OK
+         user.failed += 1
+         if user.failed >= MAX_FAILED:
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..89d0085
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,54 @@
++import pytest
++from fastapi.testclient import TestClient
++
++from app.main import create_app
++
++EMAIL, GOOD, WRONG = 'an@example.com', 'Demo-pass-1', 'sai'
++
++
++@pytest.fixture
++def api():
++    clock = [1000.0]
++    client = TestClient(create_app(clock=lambda: clock[0]))
++
++    def login(password, email=EMAIL):
++        return client.post('/login', json={'email': email, 'password': password})
++
++    return login, clock
++
++
++def fail(login, n):
++    for _ in range(n):
++        login(WRONG)
++
++
++def test_tc01_success(api):
++    assert api[0](GOOD).status_code == 200
++
++
++def test_tc02_unknown_email(api):
++    assert api[0](WRONG, 'khong-co@example.com').json() == api[0](WRONG).json()
++
++
++def test_tc03_fifth_failure_locks(api):
++    fail(api[0], 4)
++    assert api[0](WRONG).status_code == 423
++
++
++def test_tc04_unlocks_after_15_minutes(api):
++    login, clock = api
++    fail(login, 5)
++    clock[0] += 15 * 60
++    assert login(GOOD).status_code == 200
++
++
++def test_tc05_success_resets_counter(api):
++    login = api[0]
++    fail(login, 4)
++    login(GOOD)
++    assert login(WRONG).status_code == 401
++
++
++def test_tc06_locked_rejects_good_password(api):
++    fail(api[0], 5)
++    assert api[0](GOOD).status_code == 423
+diff --git a/sample-web/login.js b/sample-web/login.js
+index b942fa0..90d9848 100644
+--- a/sample-web/login.js
++++ b/sample-web/login.js
+@@ -18,6 +18,7 @@ $('form').addEventListener('submit', async event => {
+     });
+     const body = await response.json();
+     show(body.message, response.ok);
++    $('msg').dataset.status = response.status;
+   } catch {
+     show('Không kết nối được máy chủ', false);
+   }

@@ -1,0 +1,4 @@
+{
+  "request": "Báo cho người dùng biết còn mấy lần thử trước khi bị khoá. Tài khoản khoá sau 5 lần sai liên tiếp (đăng nhập đúng thì đếm lại từ đầu), khoá không tự mở. Khi chỉ còn 2 lần hoặc 1 lần thử, API trả thêm trường remaining (2 hoặc 1) và trang hiện thêm dòng 'Còn N lần thử' dưới thông báo; các trường hợp khác không có trường đó. Không được để lộ email nào tồn tại: email lạ phải được đếm, báo và khoá giống hệt email thật, phản hồi từng lần giống hệt nhau.",
+  "notes": "Làm đúng như mô tả trong yêu cầu."
+}

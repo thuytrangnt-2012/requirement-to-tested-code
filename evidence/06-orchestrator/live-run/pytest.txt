@@ -1,0 +1,22 @@
+............                                                             [100%]
+=================================== PASSES ====================================
+___________________ test_tc11_bam_so_sanh_co_dinh_khong_log ___________________
+------------------------------ Captured log call ------------------------------
+DEBUG    asyncio:proactor_events.py:666 Using proactor: IocpProactor
+INFO     httpx2:_client.py:1094 HTTP Request: POST http://testserver/login "HTTP/1.1 401 Unauthorized"
+DEBUG    asyncio:proactor_events.py:666 Using proactor: IocpProactor
+INFO     httpx2:_client.py:1094 HTTP Request: POST http://testserver/login "HTTP/1.1 200 OK"
+=========================== short test summary info ===========================
+PASSED tests/test_login.py::test_tc01_dang_nhap_dung
+PASSED tests/test_login.py::test_tc02_email_la_va_sai_mat_khau_giong_nhau
+PASSED tests/test_login.py::test_tc03_khoa_sau_5_lan_sai
+PASSED tests/test_login.py::test_tc04_dang_khoa_tra_423
+PASSED tests/test_login.py::test_tc05_email_la_khong_bi_khoa
+PASSED tests/test_login.py::test_tc06_14_phut_van_khoa
+PASSED tests/test_login.py::test_tc07_tu_mo_khoa_sau_15_phut
+PASSED tests/test_login.py::test_tc08_mo_khoa_dat_lai_bo_dem
+PASSED tests/test_login.py::test_tc09_thanh_cong_dat_lai_bo_dem
+PASSED tests/test_login.py::test_tc10_khong_nhan_thong_tin_qua_url
+PASSED tests/test_login.py::test_tc11_bam_so_sanh_co_dinh_khong_log
+PASSED tests/test_login.py::test_tc12_main_chi_xu_ly_http
+12 passed in 0.89s

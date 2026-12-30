@@ -1,0 +1,12 @@
+{
+ "passed": [
+  "test_first_login_has_no_previous_one",
+  "test_reports_the_previous_login_and_the_failures_since",
+  "test_a_failed_login_tells_nothing",
+  "test_locking_is_unchanged_right_passwords_do_not_clear_the_count",
+  "UI-01",
+  "UI-02",
+  "UI-03"
+ ],
+ "failed": []
+}

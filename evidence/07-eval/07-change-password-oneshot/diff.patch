@@ -1,0 +1,107 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..c743d15 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,20 +1,32 @@
+-"""Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
++"""Đăng nhập, đổi mật khẩu và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++MIN_PASSWORD_LENGTH = 8
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+ STILL_LOCKED = "Tài khoản đang bị khoá"
++CHANGED = "Đổi mật khẩu thành công"
++WEAK_PASSWORD = "Mật khẩu mới phải có ít nhất 8 ký tự, có cả chữ cái và chữ số"
++SAME_PASSWORD = "Mật khẩu mới phải khác mật khẩu cũ"
+ 
+ 
+ def hash_password(password):
+     return hashlib.sha256(password.encode("utf-8")).hexdigest()
+ 
+ 
++def is_strong_password(password):
++    return (
++        len(password) >= MIN_PASSWORD_LENGTH
++        and any(c.isalpha() for c in password)
++        and any(c.isdecimal() for c in password)
++    )
++
++
+ @dataclass
+ class User:
+     email: str
+@@ -34,13 +46,32 @@ class AuthService:
+ 
+     def login(self, email, password):
+         """Trả về (mã HTTP, thông báo)."""
++        error = self._verify(email, password)
++        if error:
++            return error
++        return 200, OK
++
++    def change_password(self, email, old_password, new_password):
++        """Trả về (mã HTTP, thông báo)."""
++        error = self._verify(email, old_password)
++        if error:
++            return error
++        if not is_strong_password(new_password):
++            return 400, WEAK_PASSWORD
++        if new_password == old_password:
++            return 400, SAME_PASSWORD
++        self.users[email].password_hash = hash_password(new_password)
++        return 200, CHANGED
++
++    def _verify(self, email, password):
++        """Kiểm tra mật khẩu, đếm lần sai. Trả về None nếu đúng, ngược lại (mã HTTP, thông báo)."""
+         user = self.users.get(email)
+         if user is None:
+             return 401, INVALID
+         if user.locked_at is not None:
+             return 423, STILL_LOCKED
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
++            return None
+         user.failed += 1
+         if user.failed >= MAX_FAILED:
+             user.locked_at = self.clock()
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..093b76f 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -1,4 +1,4 @@
+-"""API đăng nhập: POST /login."""
++"""API đăng nhập và đổi mật khẩu: POST /login, POST /change-password."""
+ import time
+ 
+ from fastapi import FastAPI
+@@ -16,6 +16,12 @@ class Credentials(BaseModel):
+     password: str
+ 
+ 
++class PasswordChange(BaseModel):
++    email: str
++    old_password: str
++    new_password: str
++
++
+ def create_app(clock=time.time):
+     app = FastAPI()
+     app.add_middleware(CORSMiddleware, allow_origins=WEB_ORIGINS, allow_methods=["POST"], allow_headers=["*"])
+@@ -27,6 +33,11 @@ def create_app(clock=time.time):
+         status, message = auth.login(body.email, body.password)
+         return JSONResponse({"message": message}, status_code=status)
+ 
++    @app.post("/change-password")
++    def change_password(body: PasswordChange):
++        status, message = auth.change_password(body.email, body.old_password, body.new_password)
++        return JSONResponse({"message": message}, status_code=status)
++
+     return app
+ 
+ 

@@ -1,0 +1,44 @@
+[
+ {
+  "id": "UI-01",
+  "steps": [
+   {
+    "action": "login",
+    "email": "an@example.com",
+    "password": "sai-mat-khau",
+    "times": 4
+   }
+  ],
+  "message": "",
+  "contains": [
+   "Bạn thử quá nhanh, hãy đợi một lát"
+  ],
+  "excludes": []
+ },
+ {
+  "id": "UI-02",
+  "steps": [
+   {
+    "action": "login",
+    "email": "an@example.com",
+    "password": "sai-mat-khau",
+    "times": 3
+   },
+   {
+    "action": "advance",
+    "minutes": 1.1
+   },
+   {
+    "action": "login",
+    "email": "an@example.com",
+    "password": "Demo-pass-1",
+    "times": 1
+   }
+  ],
+  "message": "",
+  "contains": [
+   "Đăng nhập thành công"
+  ],
+  "excludes": []
+ }
+]

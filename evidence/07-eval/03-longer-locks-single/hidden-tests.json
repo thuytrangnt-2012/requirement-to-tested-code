@@ -1,0 +1,13 @@
+{
+ "passed": [
+  "test_the_first_lock_lasts_15_minutes",
+  "test_the_second_lock_lasts_30_minutes",
+  "test_the_third_and_later_locks_last_60_minutes",
+  "test_a_right_password_starts_over_at_15_minutes",
+  "test_attempts_while_locked_neither_extend_nor_count",
+  "test_an_unknown_email_is_never_locked",
+  "UI-01",
+  "UI-02"
+ ],
+ "failed": []
+}

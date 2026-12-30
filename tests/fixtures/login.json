@@ -1,0 +1,348 @@
+{
+ "repo:sample-auth-api": [
+  {
+   "calls": [
+    {
+     "name": "repo.read_file",
+     "input": {
+      "path": "sample-auth-api/app/auth.py"
+     }
+    },
+    {
+     "name": "repo.read_file",
+     "input": {
+      "path": "sample-auth-api/docs/security.md"
+     }
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "name": "submit",
+     "input": {
+      "stack": "Python, FastAPI",
+      "test_command": "pytest",
+      "role": "API đăng nhập",
+      "facts": [
+       {
+        "claim": "Thông báo lỗi không tiết lộ tài khoản",
+        "file": "sample-auth-api/docs/security.md",
+        "line": 12
+       }
+      ],
+      "missing": [
+       "Chưa có test"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "repo:sample-web": [
+  {
+   "calls": [
+    {
+     "name": "repo.read_file",
+     "input": {
+      "path": "sample-web/login.js"
+     }
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "name": "submit",
+     "input": {
+      "stack": "HTML, JavaScript",
+      "test_command": "chưa có",
+      "role": "Trang đăng nhập",
+      "facts": [
+       {
+        "claim": "Gọi POST /login của sample-auth-api",
+        "file": "sample-web/login.js",
+        "line": 14
+       }
+      ],
+      "missing": [
+       "Chưa có test"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "spec": [
+  {
+   "calls": [
+    {
+     "name": "submit",
+     "input": {
+      "requirements": [
+       {
+        "id": "R1",
+        "text": "Đăng nhập bằng email và mật khẩu"
+       },
+       {
+        "id": "R2",
+        "text": "Sai 5 lần liên tiếp thì khoá tài khoản"
+       },
+       {
+        "id": "R3",
+        "text": "Thông báo lỗi không cho biết email có tồn tại"
+       }
+      ],
+      "questions": [
+       {
+        "id": "R4",
+        "question": "Khoá tài khoản bao lâu?",
+        "options": [
+         "15 phút",
+         "Đến khi quản trị mở"
+        ]
+       },
+       {
+        "id": "R5",
+        "question": "Đăng nhập đúng có đặt lại bộ đếm không?",
+        "options": [
+         "Có",
+         "Không"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "tc": [
+  {
+   "calls": [
+    {
+     "name": "repo.read_file",
+     "input": {
+      "path": "sample-auth-api/app/main.py"
+     }
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "name": "submit",
+     "input": {
+      "cases": [
+       {
+        "id": "TC-01",
+        "requirement": "R1",
+        "scenario": "Email và mật khẩu đúng",
+        "expected": "Đăng nhập thành công",
+        "steps": [
+         {
+          "action": "login",
+          "email": "an@example.com",
+          "password": "Demo-pass-1",
+          "times": 1
+         }
+        ],
+        "message": "Đăng nhập thành công"
+       },
+       {
+        "id": "TC-02",
+        "requirement": "R3",
+        "scenario": "Email không tồn tại",
+        "expected": "Cùng thông báo với sai mật khẩu",
+        "steps": [
+         {
+          "action": "login",
+          "email": "khong-co@example.com",
+          "password": "sai-mat-khau",
+          "times": 1
+         }
+        ],
+        "message": "Email hoặc mật khẩu không đúng"
+       },
+       {
+        "id": "TC-03",
+        "requirement": "R2",
+        "scenario": "Sai lần thứ 5",
+        "expected": "Báo tài khoản đã bị khoá",
+        "steps": [
+         {
+          "action": "login",
+          "email": "an@example.com",
+          "password": "sai-mat-khau",
+          "times": 5
+         }
+        ],
+        "message": "Tài khoản đã bị khoá"
+       },
+       {
+        "id": "TC-04",
+        "requirement": "R4",
+        "scenario": "Mật khẩu đúng sau 15 phút",
+        "expected": "Đăng nhập thành công",
+        "steps": [
+         {
+          "action": "login",
+          "email": "an@example.com",
+          "password": "sai-mat-khau",
+          "times": 5
+         },
+         {
+          "action": "advance",
+          "minutes": 15
+         },
+         {
+          "action": "login",
+          "email": "an@example.com",
+          "password": "Demo-pass-1",
+          "times": 1
+         }
+        ],
+        "message": "Đăng nhập thành công"
+       },
+       {
+        "id": "TC-05",
+        "requirement": "R5",
+        "scenario": "Sai 4 lần, đúng 1 lần, sai 1 lần",
+        "expected": "Không bị khoá",
+        "steps": [
+         {
+          "action": "login",
+          "email": "an@example.com",
+          "password": "sai-mat-khau",
+          "times": 4
+         },
+         {
+          "action": "login",
+          "email": "an@example.com",
+          "password": "Demo-pass-1",
+          "times": 1
+         },
+         {
+          "action": "login",
+          "email": "an@example.com",
+          "password": "sai-mat-khau",
+          "times": 1
+         }
+        ],
+        "message": "Email hoặc mật khẩu không đúng"
+       },
+       {
+        "id": "TC-06",
+        "requirement": "R2",
+        "scenario": "Mật khẩu đúng khi đang khoá",
+        "expected": "Bị từ chối",
+        "steps": [
+         {
+          "action": "login",
+          "email": "an@example.com",
+          "password": "sai-mat-khau",
+          "times": 5
+         },
+         {
+          "action": "login",
+          "email": "an@example.com",
+          "password": "Demo-pass-1",
+          "times": 1
+         }
+        ],
+        "message": "Tài khoản đang bị khoá"
+       }
+      ],
+      "test_file": "import pytest\nfrom fastapi.testclient import TestClient\n\nfrom app.main import create_app\n\nEMAIL, GOOD, WRONG = 'an@example.com', 'Demo-pass-1', 'sai'\n\n\n@pytest.fixture\ndef api():\n    clock = [1000.0]\n    client = TestClient(create_app(clock=lambda: clock[0]))\n\n    def login(password, email=EMAIL):\n        return client.post('/login', json={'email': email, 'password': password})\n\n    return login, clock\n\n\ndef fail(login, n):\n    for _ in range(n):\n        login(WRONG)\n\n\ndef test_tc01_success(api):\n    assert api[0](GOOD).status_code == 200\n\n\ndef test_tc02_unknown_email(api):\n    assert api[0](WRONG, 'khong-co@example.com').json() == api[0](WRONG).json()\n\n\ndef test_tc03_fifth_failure_locks(api):\n    fail(api[0], 4)\n    assert api[0](WRONG).status_code == 423\n\n\ndef test_tc04_unlocks_after_15_minutes(api):\n    login, clock = api\n    fail(login, 5)\n    clock[0] += 15 * 60\n    assert login(GOOD).status_code == 200\n\n\ndef test_tc05_success_resets_counter(api):\n    login = api[0]\n    fail(login, 4)\n    login(GOOD)\n    assert login(WRONG).status_code == 401\n\n\ndef test_tc06_locked_rejects_good_password(api):\n    fail(api[0], 5)\n    assert api[0](GOOD).status_code == 423\n"
+     }
+    }
+   ]
+  }
+ ],
+ "review": [
+  {
+   "calls": [
+    {
+     "name": "submit",
+     "input": {
+      "verdict": "Không có lỗi nghiêm trọng",
+      "findings": [
+       {
+        "severity": "medium",
+        "file": "sample-auth-api/app/auth.py",
+        "comment": "Bộ đếm lưu trong bộ nhớ, khởi động lại là mất"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "orch": [
+  {
+   "calls": [
+    {
+     "name": "submit",
+     "input": {
+      "tasks": [
+       {
+        "repo": "sample-auth-api",
+        "goal": "Tự mở khoá sau 15 phút và đặt lại bộ đếm khi đăng nhập đúng",
+        "write": [
+         "sample-auth-api/app/"
+        ],
+        "cases": [
+         "TC-04",
+         "TC-05"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "code:auth-api": [
+  {
+   "calls": [
+    {
+     "name": "repo.read_file",
+     "input": {
+      "path": "sample-auth-api/app/auth.py"
+     }
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "name": "repo.write_file",
+     "input": {
+      "path": "sample-auth-api/tests/test_login.py",
+      "content": "def test_tc01():\n    pass\n"
+     }
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "name": "repo.write_file",
+     "input": {
+      "path": "sample-auth-api/app/auth.py",
+      "content": "\"\"\"Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ.\"\"\"\nimport hashlib\nimport hmac\nimport time\nfrom dataclasses import dataclass\n\nMAX_FAILED = 5\nLOCK_SECONDS = 15 * 60\nOK = \"Đăng nhập thành công\"\nINVALID = \"Email hoặc mật khẩu không đúng\"\nLOCKED = \"Tài khoản đã bị khoá\"\nSTILL_LOCKED = \"Tài khoản đang bị khoá\"\n\n\ndef hash_password(password):\n    return hashlib.sha256(password.encode(\"utf-8\")).hexdigest()\n\n\n@dataclass\nclass User:\n    email: str\n    password_hash: str\n    failed: int = 0\n    locked_at: float | None = None\n\n\nclass AuthService:\n    def __init__(self, clock=time.time):\n        self.clock = clock\n        self.users = {}\n        self.add_user(\"an@example.com\", \"Demo-pass-1\")\n\n    def add_user(self, email, password):\n        self.users[email] = User(email, hash_password(password))\n\n    def login(self, email, password):\n        \"\"\"Trả về (mã HTTP, thông báo).\"\"\"\n        user = self.users.get(email)\n        if user is None:\n            return 401, INVALID\n        if user.locked_at is not None:\n            if self.clock() - user.locked_at < LOCK_SECONDS:\n                return 423, STILL_LOCKED\n            user.locked_at, user.failed = None, 0\n        if hmac.compare_digest(user.password_hash, hash_password(password)):\n            user.failed = 0\n            return 200, OK\n        user.failed += 1\n        if user.failed >= MAX_FAILED:\n            user.locked_at = self.clock()\n            return 423, LOCKED\n        return 401, INVALID\n"
+     }
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "name": "submit",
+     "input": {
+      "summary": "Tự mở khoá sau 15 phút và đặt lại bộ đếm khi đăng nhập đúng"
+     }
+    }
+   ]
+  }
+ ]
+}

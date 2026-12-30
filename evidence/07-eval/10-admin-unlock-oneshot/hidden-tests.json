@@ -1,0 +1,9 @@
+{
+ "passed": [
+  "test_the_right_key_unlocks_and_clears_the_count",
+  "test_a_missing_or_wrong_key_changes_nothing",
+  "test_without_a_configured_key_the_path_is_closed",
+  "test_an_unlocked_account_and_an_unknown_email"
+ ],
+ "failed": []
+}

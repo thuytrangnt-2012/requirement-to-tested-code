@@ -1,0 +1,32 @@
+............                                                             [100%]
+=================================== PASSES ====================================
+__________________________ test_tc04_bao_ve_mat_khau __________________________
+------------------------------ Captured log call ------------------------------
+DEBUG    asyncio:proactor_events.py:666 Using proactor: IocpProactor
+INFO     httpx2:_client.py:1094 HTTP Request: POST http://testserver/login "HTTP/1.1 200 OK"
+DEBUG    asyncio:proactor_events.py:666 Using proactor: IocpProactor
+INFO     httpx2:_client.py:1094 HTTP Request: POST http://testserver/login "HTTP/1.1 401 Unauthorized"
+DEBUG    asyncio:proactor_events.py:666 Using proactor: IocpProactor
+INFO     httpx2:_client.py:1094 HTTP Request: POST http://testserver/login "HTTP/1.1 401 Unauthorized"
+DEBUG    asyncio:proactor_events.py:666 Using proactor: IocpProactor
+INFO     httpx2:_client.py:1094 HTTP Request: POST http://testserver/login "HTTP/1.1 401 Unauthorized"
+DEBUG    asyncio:proactor_events.py:666 Using proactor: IocpProactor
+INFO     httpx2:_client.py:1094 HTTP Request: POST http://testserver/login "HTTP/1.1 401 Unauthorized"
+DEBUG    asyncio:proactor_events.py:666 Using proactor: IocpProactor
+INFO     httpx2:_client.py:1094 HTTP Request: POST http://testserver/login "HTTP/1.1 423 Locked"
+DEBUG    asyncio:proactor_events.py:666 Using proactor: IocpProactor
+INFO     httpx2:_client.py:1094 HTTP Request: POST http://testserver/login "HTTP/1.1 423 Locked"
+=========================== short test summary info ===========================
+PASSED tests/test_login.py::test_tc01_chi_nhan_thong_tin_trong_than_post
+PASSED tests/test_login.py::test_tc02_khoa_sau_5_lan_sai
+PASSED tests/test_login.py::test_tc03_email_la_va_sai_mat_khau_giong_nhau
+PASSED tests/test_login.py::test_tc04_bao_ve_mat_khau
+PASSED tests/test_login.py::test_tc05_tach_nghiep_vu_va_clock
+PASSED tests/test_login.py::test_tc06_phan_hoi_cho_web
+PASSED tests/test_login.py::test_tc07_cors
+PASSED tests/test_login.py::test_tc08_ngoai_le_khi_khoa
+PASSED tests/test_login.py::test_tc09_dang_nhap_dung_dat_lai_bo_dem
+PASSED tests/test_login.py::test_tc10_tu_mo_sau_15_phut
+PASSED tests/test_login.py::test_tc11_sau_mo_khoa_bo_dem_tinh_lai
+PASSED tests/test_login.py::test_tc12_giu_nguyen_sha256
+12 passed in 0.93s

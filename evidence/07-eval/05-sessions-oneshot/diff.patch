@@ -1,0 +1,155 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..f0fd7b7 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,14 +1,18 @@
+-"""Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
++"""Đăng nhập, khoá tài khoản và phiên đăng nhập. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
++import secrets
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++SESSION_SECONDS = 30 * 60
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+ STILL_LOCKED = "Tài khoản đang bị khoá"
++LOGGED_OUT = "Đã đăng xuất"
++BAD_SESSION = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
+ 
+ 
+ def hash_password(password):
+@@ -23,10 +27,17 @@ class User:
+     locked_at: float | None = None
+ 
+ 
++@dataclass
++class Session:
++    email: str
++    issued_at: float
++
++
+ class AuthService:
+     def __init__(self, clock=time.time):
+         self.clock = clock
+         self.users = {}
++        self.sessions = {}
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
+@@ -46,3 +57,26 @@ class AuthService:
+             user.locked_at = self.clock()
+             return 423, LOCKED
+         return 401, INVALID
++
++    def create_session(self, email):
++        """Cấp token mới cho email đã đăng nhập đúng."""
++        token = secrets.token_urlsafe(32)
++        self.sessions[token] = Session(email, self.clock())
++        return token
++
++    def session_email(self, token):
++        """Trả về email của phiên còn hiệu lực, ngược lại trả về None."""
++        session = self.sessions.get(token)
++        if session is None:
++            return None
++        if self.clock() - session.issued_at > SESSION_SECONDS:
++            del self.sessions[token]
++            return None
++        return session.email
++
++    def logout(self, token):
++        """Huỷ đúng phiên của token. Trả về False nếu phiên không còn hiệu lực."""
++        if self.session_email(token) is None:
++            return False
++        del self.sessions[token]
++        return True
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..b2913d7 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -1,12 +1,12 @@
+-"""API đăng nhập: POST /login."""
++"""API đăng nhập: POST /login, GET /me, POST /logout."""
+ import time
+ 
+-from fastapi import FastAPI
++from fastapi import FastAPI, Header
+ from fastapi.middleware.cors import CORSMiddleware
+ from fastapi.responses import JSONResponse
+ from pydantic import BaseModel
+ 
+-from .auth import AuthService
++from .auth import BAD_SESSION, LOGGED_OUT, AuthService
+ 
+ WEB_ORIGINS = ["http://127.0.0.1:5500", "http://localhost:5500"]
+ 
+@@ -16,16 +16,42 @@ class Credentials(BaseModel):
+     password: str
+ 
+ 
++def bearer_token(authorization):
++    """Lấy token từ header 'Authorization: Bearer <token>', thiếu hoặc sai dạng thì trả về None."""
++    scheme, _, token = (authorization or "").partition(" ")
++    return token if scheme == "Bearer" and token else None
++
++
++def unauthorized():
++    return JSONResponse({"message": BAD_SESSION}, status_code=401)
++
++
+ def create_app(clock=time.time):
+     app = FastAPI()
+-    app.add_middleware(CORSMiddleware, allow_origins=WEB_ORIGINS, allow_methods=["POST"], allow_headers=["*"])
++    app.add_middleware(CORSMiddleware, allow_origins=WEB_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["*"])
+     auth = AuthService(clock)
+     app.state.auth = auth
+ 
+     @app.post("/login")
+     def login(body: Credentials):
+         status, message = auth.login(body.email, body.password)
+-        return JSONResponse({"message": message}, status_code=status)
++        content = {"message": message}
++        if status == 200:
++            content["token"] = auth.create_session(body.email)
++        return JSONResponse(content, status_code=status)
++
++    @app.get("/me")
++    def me(authorization: str | None = Header(default=None)):
++        email = auth.session_email(bearer_token(authorization))
++        if email is None:
++            return unauthorized()
++        return {"email": email}
++
++    @app.post("/logout")
++    def logout(authorization: str | None = Header(default=None)):
++        if not auth.logout(bearer_token(authorization)):
++            return unauthorized()
++        return {"message": LOGGED_OUT}
+ 
+     return app
+ 
+diff --git a/sample-web/login.js b/sample-web/login.js
+index b942fa0..75f67f1 100644
+--- a/sample-web/login.js
++++ b/sample-web/login.js
+@@ -1,10 +1,16 @@
+ // Gửi email và mật khẩu sang sample-auth-api, hiện thông báo server trả về.
+ const API = window.API_URL || 'http://127.0.0.1:8000';
++const SESSION_NOTE = 'Phiên hết hạn sau 30 phút';
+ const $ = id => document.getElementById(id);
+ 
+ function show(text, ok) {
+   $('msg').textContent = text;
+   $('msg').className = ok ? 'ok' : 'no';
++  if (ok) {
++    const note = document.createElement('div');
++    note.textContent = SESSION_NOTE;
++    $('msg').append(note);
++  }
+ }
+ 
+ $('form').addEventListener('submit', async event => {

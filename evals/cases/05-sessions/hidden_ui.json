@@ -1,0 +1,37 @@
+[
+ {
+  "id": "UI-01",
+  "steps": [
+   {
+    "action": "login",
+    "email": "an@example.com",
+    "password": "Demo-pass-1",
+    "times": 1
+   }
+  ],
+  "message": "",
+  "contains": [
+   "Đăng nhập thành công",
+   "Phiên hết hạn sau 30 phút"
+  ],
+  "excludes": []
+ },
+ {
+  "id": "UI-02",
+  "steps": [
+   {
+    "action": "login",
+    "email": "an@example.com",
+    "password": "sai-mat-khau",
+    "times": 1
+   }
+  ],
+  "message": "",
+  "contains": [
+   "Email hoặc mật khẩu không đúng"
+  ],
+  "excludes": [
+   "Phiên hết hạn"
+  ]
+ }
+]

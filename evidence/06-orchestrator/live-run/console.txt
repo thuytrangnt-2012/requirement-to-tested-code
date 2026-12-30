@@ -1,0 +1,247 @@
+lần chạy 20261230-175232-ac3c: Đăng nhập bằng email và mật khẩu, khoá tài khoản sau 5 lần nhập sai. Khi tài khoản đang bị khoá, trang đăng nhập hiện thêm một dòng riêng bên dưới thông báo: "Hãy thử lại sau 15 phút".
+  [harness] chạy từ bước 0: Cấu hình
+
+== Bước 0: Cấu hình
+  [harness] sao chép sample-auth-api, sample-web vào runs/20261230-175232-ac3c/workspace/
+  -> done (0 token, 1.0s)
+
+== Bước 1: Phân tích repo
+  [harness] nạp skill analyze-repo
+  [repo:sample-auth-api] model claude-sonnet-5-6/low: +2420 token, cộng dồn 2420
+  [repo:sample-auth-api] repo.list sample-auth-api
+  [repo:sample-auth-api] model claude-sonnet-5-6/low: +2855 token, cộng dồn 5275
+  [repo:sample-auth-api] repo.read_file sample-auth-api/app/__init__.py
+  [repo:sample-auth-api] repo.read_file sample-auth-api/app/auth.py
+  [repo:sample-auth-api] repo.read_file sample-auth-api/app/main.py
+  [repo:sample-auth-api] repo.read_file sample-auth-api/docs/coding.md
+  [repo:sample-auth-api] repo.read_file sample-auth-api/docs/security.md
+  [repo:sample-auth-api] repo.read_file sample-auth-api/pytest.ini
+  [repo:sample-auth-api] repo.read_file sample-auth-api/requirements.txt
+  [repo:sample-auth-api] model claude-sonnet-5-6/low: +6865 token, cộng dồn 12140
+  [repo:sample-web] model claude-sonnet-5-6/low: +2412 token, cộng dồn 14552
+  [repo:sample-web] repo.list sample-web
+  [repo:sample-web] model claude-sonnet-5-6/low: +2638 token, cộng dồn 17190
+  [repo:sample-web] repo.read_file sample-web/README.md
+  [repo:sample-web] repo.read_file sample-web/package.json
+  [repo:sample-web] repo.read_file sample-web/login.js
+  [repo:sample-web] repo.read_file sample-web/index.html
+  [repo:sample-web] model claude-sonnet-5-6/low: +5085 token, cộng dồn 22275
+  [repo:sample-web] kết quả chưa đạt, trả lại cho model: chưa gọi tool nào; xong việc thì phải gọi submit
+  [repo:sample-web] model claude-sonnet-5-6/low: +11834 token, cộng dồn 34109
+  -> done (34109 token, 45.9s)
+
+== Bước 2: Yêu cầu
+  [harness] yêu cầu: Đăng nhập bằng email và mật khẩu, khoá tài khoản sau 5 lần nhập sai. Khi tài khoản đang bị khoá, trang đăng nhập hiện thêm một dòng riêng bên dưới thông báo: "Hãy thử lại sau 15 phút".
+  [harness] độ phức tạp: phức tạp (7/9)
+  -> done (0 token, 0.3s)
+
+== Bước 3: Spec
+  [harness] nạp skill write-spec
+  [spec] model claude-sonnet-5-6/medium: +5058 token, cộng dồn 39167
+  [RAG] tra "khoá tài khoản sau nhiều lần nhập sai": overview.md:4
+  [spec] docs.search khoá tài khoản sau nhiều lần nhập sai
+  [RAG] tra "thông báo lỗi đăng nhập": sample-auth-api/docs/security.md:11, overview.md:4, overview.md:31
+  [spec] docs.search thông báo lỗi đăng nhập
+  [RAG] tra "mở khoá tài khoản theo thời gian": overview.md:4
+  [spec] docs.search mở khoá tài khoản theo thời gian
+  [RAG] tra "bộ đếm số lần sai, đăng nhập thành công": overview.md:4
+  [spec] docs.search bộ đếm số lần sai, đăng nhập thành công
+  [RAG] tra "mật khẩu và gửi thông tin đăng nhập": sample-auth-api/docs/security.md:17, overview.md:4, sample-auth-api/docs/security.md:11
+  [spec] docs.search mật khẩu và gửi thông tin đăng nhập
+  [spec] model claude-sonnet-5-6/medium: +16189 token, cộng dồn 55356
+  [spec] kết quả chưa đạt, trả lại cho model: mã sai khuôn: R9_PLACEHOLDER
+  [spec] model claude-sonnet-5-6/medium: +17519 token, cộng dồn 72875
+R9. Chỉ tài khoản có thật mới bị khoá thì thông báo khoá và dòng ở R3 làm lộ email tồn tại (trái R4). Xử lý thế nào? (tài liệu quy ước: không tìm thấy) [Đếm và khoá cả email lạ, phản hồi giống hệt email có thật / Chấp nhận ngoại lệ với quy ước bảo mật cho trường hợp bị khoá]: Chấp nhận ngoại lệ với quy ước bảo mật cho trường hợp bị khoá
+  [bạn] trả lời R9: Chấp nhận ngoại lệ với quy ước bảo mật cho trường hợp bị khoá
+R10. Sau 15 phút tài khoản có tự mở khoá không? Hiện mã không có nhánh mở khoá theo thời gian. (tài liệu quy ước: không tìm thấy) [Tự mở khoá sau 15 phút, tính từ lúc bị khoá, và đặt lại bộ đếm / Tự mở khoá 15 phút sau lần thử gần nhất, và đặt lại bộ đếm / Không tự mở, chỉ hiện dòng thông báo như yêu cầu]: Tự mở khoá sau 15 phút, tính từ lúc bị khoá, và đặt lại bộ đếm
+  [bạn] trả lời R10: Tự mở khoá sau 15 phút, tính từ lúc bị khoá, và đặt lại bộ đếm
+R11. 5 lần sai được tính thế nào? Hiện đăng nhập thành công không đặt lại bộ đếm. (tài liệu quy ước: không tìm thấy) [5 lần liên tiếp, đăng nhập thành công thì đặt lại / Cộng dồn như hiện tại]: 5 lần liên tiếp, đăng nhập thành công thì đặt lại
+  [bạn] trả lời R11: 5 lần liên tiếp, đăng nhập thành công thì đặt lại
+R12. Trang web dựa vào đâu để biết tài khoản đang bị khoá và hiện dòng ở R3? (tài liệu quy ước: không tìm thấy) [Dựa vào mã HTTP 423, câu chữ đặt ở sample-web / API trả thêm một trường riêng chứa câu này, web hiện trường đó]: Dựa vào mã HTTP 423, câu chữ đặt ở sample-web
+  [bạn] trả lời R12: Dựa vào mã HTTP 423, câu chữ đặt ở sample-web
+  -> done (38766 token, 31.3s)
+
+== Bước 4: Test case
+  [harness] nạp skill write-test-cases
+  [tc] model claude-sonnet-5-6/medium: +3518 token, cộng dồn 76393
+  [tc] repo.list .
+  [tc] model claude-sonnet-5-6/medium: +4015 token, cộng dồn 80408
+  [tc] repo.read_file sample-auth-api/app/auth.py
+  [tc] repo.read_file sample-auth-api/app/main.py
+  [tc] repo.read_file sample-auth-api/docs/security.md
+  [tc] repo.read_file sample-auth-api/docs/coding.md
+  [tc] repo.read_file sample-auth-api/pytest.ini
+  [tc] repo.read_file sample-web/index.html
+  [tc] repo.read_file sample-web/login.js
+  [tc] repo.read_file sample-web/README.md
+  [tc] model claude-sonnet-5-6/medium: +12721 token, cộng dồn 93129
+  [tc] kết quả chưa đạt, trả lại cho model: TC-02 trỏ tới yêu cầu không có: R4, R5; TC-03 trỏ tới yêu cầu không có: R2, R3; TC-04 trỏ tới yêu cầu không có: R12, R3; chưa có test cho R12
+  [tc] model claude-sonnet-5-6/medium: +16474 token, cộng dồn 109603
+  [harness] repo.write_file sample-auth-api/tests/test_login.py
+  [harness] spec:
+R1: Đăng nhập bằng email và mật khẩu.
+R2: Khoá tài khoản sau 5 lần nhập sai.
+R3: Khi tài khoản đang bị khoá, trang đăng nhập hiện thêm một dòng riêng bên dưới thông báo: "Hãy thử lại sau 15 phút". Dòng này có thể làm lộ email tồn tại, trái với R4; cần chốt ở R9 trước khi code.
+R4: Thông báo đăng nhập thất bại không được cho biết email có tồn tại hay không. [sample-auth-api/docs/security.md:12]
+R5: Email lạ và mật khẩu sai dùng chung một thông báo. [sample-auth-api/docs/security.md:13]
+R6: Thông tin đăng nhập chỉ gửi trong thân yêu cầu POST, không đưa vào URL. [sample-auth-api/docs/security.md:17]
+R7: Chỉ lưu mật khẩu đã băm, so sánh thời gian cố định, không ghi mật khẩu vào log. [overview.md:19]
+R8: Nghiệp vụ đặt ở app/auth.py; app/main.py chỉ xử lý HTTP. [overview.md:15]
+R9: Chỉ tài khoản có thật mới bị khoá thì thông báo khoá và dòng ở R3 làm lộ email tồn tại (trái R4). Xử lý thế nào? Trả lời: Chấp nhận ngoại lệ với quy ước bảo mật cho trường hợp bị khoá
+R10: Sau 15 phút tài khoản có tự mở khoá không? Hiện mã không có nhánh mở khoá theo thời gian. Trả lời: Tự mở khoá sau 15 phút, tính từ lúc bị khoá, và đặt lại bộ đếm
+R11: 5 lần sai được tính thế nào? Hiện đăng nhập thành công không đặt lại bộ đếm. Trả lời: 5 lần liên tiếp, đăng nhập thành công thì đặt lại
+R12: Trang web dựa vào đâu để biết tài khoản đang bị khoá và hiện dòng ở R3? Trả lời: Dựa vào mã HTTP 423, câu chữ đặt ở sample-web
+test case:
+  TC-01 [R1] Đăng nhập bằng email và mật khẩu đúng -> 200, 'Đăng nhập thành công'
+        trên trang: an@example.com / Demo-pass-1 x1 => "Đăng nhập thành công"
+  TC-02 [R4] So sánh phản hồi của email lạ và mật khẩu sai (gồm cả R5) -> Cùng 401 và cùng thân 'Email hoặc mật khẩu không đúng'
+        trên trang: la@example.com / sai-mat-khau x1 => "Email hoặc mật khẩu không đúng"
+  TC-03 [R2] Nhập sai 5 lần liên tiếp -> 4 lần đầu 401, lần 5 trả 423; trang hiện thông báo khoá và dòng thử lại bên dưới (R3)
+        trên trang: an@example.com / sai-mat-khau x5 => "Tài khoản đã bị khoá
+Hãy thử lại sau 15 phút"
+  TC-04 [R12] Tài khoản đang khoá, nhập đúng mật khẩu -> 423, API không chứa câu 'Hãy thử lại sau 15 phút'; trang dựa vào 423 để hiện dòng này
+        trên trang: an@example.com / sai-mat-khau x5; an@example.com / Demo-pass-1 x1 => "Tài khoản đang bị khoá
+Hãy thử lại sau 15 phút"
+  TC-05 [R9] Email lạ nhập sai 6 lần (ngoại lệ lộ email chỉ áp dụng khi tài khoản thật bị khoá) -> Luôn 401 với thông báo chung, không bị khoá
+        trên trang: la@example.com / sai-mat-khau x6 => "Email hoặc mật khẩu không đúng"
+  TC-06 [R10] Sau 14 phút kể từ lúc khoá, nhập đúng mật khẩu -> 423, vẫn khoá
+        trên trang: an@example.com / sai-mat-khau x5; tua 14 phút; an@example.com / Demo-pass-1 x1 => "Tài khoản đang bị khoá
+Hãy thử lại sau 15 phút"
+  TC-07 [R10] Thử lại ở phút 10, rồi đến đúng phút 15 kể từ lúc khoá -> 200; lần thử khi đang khoá không kéo dài thời gian khoá
+        trên trang: an@example.com / sai-mat-khau x5; tua 10 phút; an@example.com / sai-mat-khau x1; tua 5 phút; an@example.com / Demo-pass-1 x1 => "Đăng nhập thành công"
+  TC-08 [R10] Hết 15 phút, nhập sai 4 lần -> Bộ đếm đã đặt lại: cả 4 lần đều 401
+        trên trang: an@example.com / sai-mat-khau x5; tua 15 phút; an@example.com / sai-mat-khau x4 => "Email hoặc mật khẩu không đúng"
+  TC-09 [R11] Sai 4 lần, đúng 1 lần, sai tiếp 4 lần -> Đăng nhập thành công đặt lại bộ đếm, không bị khoá
+        trên trang: an@example.com / sai-mat-khau x4; an@example.com / Demo-pass-1 x1; an@example.com / sai-mat-khau x4 => "Email hoặc mật khẩu không đúng"
+  TC-10 [R6] Gửi thông tin đăng nhập qua URL (GET, hoặc POST không có thân) -> GET trả 405, POST chỉ có query trả 422
+        trên trang: không thử qua trang
+  TC-11 [R7] Kiểm tra lưu trữ, cách so sánh và log khi đăng nhập -> Chỉ lưu mã băm, dùng hmac.compare_digest, log không chứa mật khẩu
+        trên trang: không thử qua trang
+  TC-12 [R8] Kiểm tra mã nguồn app/main.py -> Không chứa logic băm, đếm lần sai, khoá; gọi AuthService
+        trên trang: không thử qua trang
+file test: runs/20261230-175232-ac3c/workspace/sample-auth-api/tests/test_login.py
+Duyệt spec và test case? Duyệt xong file test bị khoá (y/n): y
+  [bạn] duyệt spec và test case: y
+  [harness] khoá sample-auth-api/tests/test_login.py
+  -> done (36728 token, 67.0s)
+
+== Bước 5: Orchestrator
+  [orch] model claude-sonnet-5-6/medium: +8598 token, cộng dồn 118201
+  [orch] kế hoạch hợp lệ: 2 worker, không trùng file
+  [orch] giao code:auth-api: ghi sample-auth-api/app/
+  [orch] giao code:web: ghi sample-web/login.js, sample-web/index.html
+  -> done (8598 token, 16.0s)
+
+== Bước 6: Viết code
+  [code:auth-api] bắt đầu: Sửa POST /login (đăng nhập bằng email, mật khẩu). Đọc app/auth.py, app/main.py, docs/coding.md, docs/security.md và tests/test_login.py (chỉ đọc) trước khi sửa.
+1) Sai đủ 5 lần LIÊN TIẾP thì khoá. Lần sai thứ 5 trả 423 'Tài khoản đã bị khoá'. Trong lúc khoá, mọi lần thử (kể cả đúng mật khẩu) trả 423 'Tài khoản đang bị khoá'.
+2) Đăng nhập thành công thì đặt lại bộ đếm.
+3) Tự mở khoá khi đã đủ 15 phút (now - locked_at >= 15 phút), đặt lại bộ đếm và locked_at. Thử trong lúc khoá không gia hạn thời gian khoá. Đọc giờ qua clock truyền vào create_app(clock=...), không gọi thẳng time.time() trong nghiệp vụ.
+4) Email lạ và mật khẩu sai dùng chung 401 'Email hoặc mật khẩu không đúng'. Email lạ không bao giờ bị khoá. Việc tài khoản thật bị khoá làm lộ email là ngoại lệ đã được chấp nhận.
+5) Thành công trả message 'Đăng nhập thành công'.
+6) Thông tin đăng nhập chỉ nhận qua thân POST (GET hoặc POST không có thân không đăng nhập được). Chỉ lưu mật khẩu đã băm, so sánh thời gian cố định, không ghi mật khẩu vào log.
+7) Nghiệp vụ đặt ở app/auth.py, app/main.py chỉ xử lý HTTP. Chuỗi thông báo là hằng số ở đầu file.
+Phản hồi vẫn là JSON có trường message. Không thêm dòng 'Hãy thử lại sau 15 phút' vào API (sample-web lo phần này). Giữ nguyên CORS và giao diện create_app. Không sửa tests/.
+  [code:web] bắt đầu: Sửa trang đăng nhập: khi POST /login trả mã HTTP 423, giữ thông báo body.message của server và hiện thêm một dòng riêng ngay bên dưới, đúng chữ 'Hãy thử lại sau 15 phút'. Dựa vào mã 423, không dựa vào nội dung message; câu chữ đặt ở sample-web. Dòng này phải được ẩn/xoá khi gửi lại form, khi phản hồi khác 423 (thành công, 401) và khi lỗi kết nối. Giữ nguyên cách gửi thông tin trong thân POST JSON (không đưa vào URL; form không được gửi kiểu GET) và kiểu hiển thị thành công/lỗi hiện có. API (do việc khác làm) trả JSON {message}: 200 thành công, 401 sai thông tin, 423 đang khoá.
+  [code:auth-api] model claude-sonnet-5-6/medium: +6445 token, cộng dồn 124646
+  [code:web] model claude-sonnet-5-6/medium: +5909 token, cộng dồn 130555
+  [code:auth-api] repo.read_file sample-auth-api/app/auth.py
+  [code:web] repo.read_file sample-web/login.js
+  [code:auth-api] repo.read_file sample-auth-api/app/main.py
+  [code:web] repo.read_file sample-web/index.html
+  [code:auth-api] repo.read_file sample-auth-api/docs/coding.md
+  [code:auth-api] repo.read_file sample-auth-api/docs/security.md
+  [code:web] repo.read_file sample-auth-api/tests/test_login.py
+  [code:auth-api] repo.read_file sample-auth-api/tests/test_login.py
+  [code:auth-api] model claude-sonnet-5-6/medium: +11804 token, cộng dồn 142359
+  [code:auth-api] repo.write_file sample-auth-api/app/auth.py
+  [code:web] model claude-sonnet-5-6/medium: +11073 token, cộng dồn 153432
+  [code:web] repo.write_file sample-web/login.js
+  [code:web] repo.write_file sample-web/index.html
+  [code:auth-api] model claude-sonnet-5-6/medium: +11961 token, cộng dồn 165393
+  [code:auth-api] xong
+  [code:web] model claude-sonnet-5-6/medium: +11048 token, cộng dồn 176441
+  [code:web] xong
+  [harness] pytest: 12 đạt, 0 trượt (exit 0)
+  [harness] playwright.run_tests after
+  [harness] trình duyệt, sau khi sửa: 6/9 đạt, trượt TC-03, TC-04, TC-06
+  [orch] test chưa đạt, tự sửa lần 1/2: TC-03, TC-04, TC-06 giao lại code:web; giữ nguyên code:auth-api
+  [code:web] bắt đầu: Sửa trang đăng nhập: khi POST /login trả mã HTTP 423, giữ thông báo body.message của server và hiện thêm một dòng riêng ngay bên dưới, đúng chữ 'Hãy thử lại sau 15 phút'. Dựa vào mã 423, không dựa vào nội dung message; câu chữ đặt ở sample-web. Dòng này phải được ẩn/xoá khi gửi lại form, khi phản hồi khác 423 (thành công, 401) và khi lỗi kết nối. Giữ nguyên cách gửi thông tin trong thân POST JSON (không đưa vào URL; form không được gửi kiểu GET) và kiểu hiển thị thành công/lỗi hiện có. API (do việc khác làm) trả JSON {message}: 200 thành công, 401 sai thông tin, 423 đang khoá.
+  [code:web] model claude-sonnet-5-6/medium: +6302 token, cộng dồn 182743
+  [code:web] repo.read_file sample-web/login.js
+  [code:web] repo.read_file sample-web/index.html
+  [code:web] model claude-sonnet-5-6/medium: +7770 token, cộng dồn 190513
+  [code:web] repo.read_file sample-auth-api/tests/test_login.py
+  [code:web] repo.search .
+  [code:web] repo.list .
+  [code:web] model claude-sonnet-5-6/medium: +12399 token, cộng dồn 202912
+  [code:web] repo.write_file sample-web/index.html
+  [code:web] repo.write_file sample-web/login.js
+  [code:web] xong
+  [harness] pytest: 12 đạt, 0 trượt (exit 0)
+  [harness] playwright.run_tests after
+  [harness] trình duyệt, sau khi sửa: 9/9 đạt
+  -> done (84711 token, 76.5s)
+
+== Bước 7: Bằng chứng
+  [harness] playwright.run_tests before
+  [harness] trình duyệt, trước khi sửa: 3/9 đạt, trượt TC-03, TC-04, TC-06, TC-07, TC-08, TC-09
+  [harness] playwright.screenshot before TC-01
+  [harness] playwright.screenshot before TC-02
+  [harness] playwright.screenshot before TC-03
+  [harness] playwright.screenshot before TC-04
+  [harness] playwright.screenshot before TC-05
+  [harness] playwright.screenshot before TC-06
+  [harness] playwright.screenshot before TC-07
+  [harness] playwright.screenshot before TC-08
+  [harness] playwright.screenshot before TC-09
+  [harness] playwright.run_tests after
+  [harness] trình duyệt, sau khi sửa: 9/9 đạt
+  [harness] playwright.screenshot after TC-01
+  [harness] playwright.screenshot after TC-02
+  [harness] playwright.screenshot after TC-03
+  [harness] playwright.screenshot after TC-04
+  [harness] playwright.screenshot after TC-05
+  [harness] playwright.screenshot after TC-06
+  [harness] playwright.screenshot after TC-07
+  [harness] playwright.screenshot after TC-08
+  [harness] playwright.screenshot after TC-09
+  [harness] ảnh ở runs/20261230-175232-ac3c/evidence/; trượt trước, đạt sau: TC-03, TC-04, TC-06, TC-07, TC-08, TC-09
+  -> done (0 token, 25.2s)
+
+== Bước 8: Review
+  [review] model claude-sonnet-5-6/medium: +6356 token, cộng dồn 209268
+  [review] repo.list .
+  [review] model claude-sonnet-5-6/medium: +6937 token, cộng dồn 216205
+  [review] repo.read_file sample-auth-api/app/auth.py
+  [review] repo.read_file sample-auth-api/app/main.py
+  [review] repo.read_file sample-auth-api/docs/security.md
+  [review] repo.read_file sample-auth-api/docs/coding.md
+  [review] repo.read_file sample-web/login.js
+  [review] repo.read_file sample-web/index.html
+  [review] repo.read_file sample-web/README.md
+  [review] repo.read_file sample-web/package.json
+  [review] repo.read_file sample-auth-api/requirements.txt
+  [review] repo.read_file sample-auth-api/pytest.ini
+  [review] model claude-sonnet-5-6/medium: +13285 token, cộng dồn 229490
+  -> done (26578 token, 26.9s)
+
+== Bước 9: Xuất file
+  [harness] repo.apply_diff repo gốc
+  [review] [thấp] sample-auth-api/app/auth.py: Có từ trước diff: `login` không dùng khoá đồng bộ, trong khi route `def` của FastAPI chạy trên threadpool. Các yêu cầu song song có thể cùng qua bước kiểm `locked_at` và thử quá 5 mật khẩu (R2). Nhánh mở khoá và đặt lại bộ đếm mới thêm cũng ghi vào trạng thái chung này. Nên bọc phần đọc và ghi bằng `threading.Lock`. Chưa có test đồng thời.
+  [review] [thấp] sample-auth-api/app/auth.py: Có từ trước diff: email lạ trả về ngay, không băm và không so sánh, nên thời gian phản hồi khác với sai mật khẩu và có thể lộ email tồn tại (R4). Mật khẩu cũng chỉ băm SHA-256 không salt. R7 vẫn đạt theo câu chữ, nhưng nên dùng KDF như scrypt hoặc argon2. Nếu làm vậy thì phải băm giả cho email lạ, vì chênh lệch thời gian sẽ rõ hơn nhiều.
+  [review] [thấp] sample-auth-api/docs/security.md: R9 đã chấp nhận ngoại lệ (423 và dòng thử lại làm lộ email tồn tại), nhưng security.md dòng 12 vẫn cấm tuyệt đối. Nên ghi ngoại lệ vào tài liệu để lần review sau không coi là vi phạm.
+  [review] [thấp] sample-auth-api/requirements.txt: Test mới cần `pytest` và `httpx` (cho `TestClient`), nhưng requirements chỉ có `fastapi` và `uvicorn`. Cài mới theo file này thì có thể không chạy được test. Nên khai báo thêm, ví dụ trong requirements-dev.txt.
+  [review] [thấp] sample-auth-api/tests/test_login.py: Thiếu vài trường hợp:
+- Sát biên khoá (899 giây vẫn phải khoá); hiện mới thử phút 14 và đúng phút 15.
+- Sau khi tự mở khoá, lần sai thứ 5 phải khoá lại; TC08 dừng ở 4 lần.
+- Diff không có test tự động cho R3/R12 trên sample-web (dòng thử lại hiện khi 423, ẩn ở các trường hợp khác).
+  [review] [thấp] sample-auth-api/tests/test_login.py: Spec dẫn `overview.md` cho R7 và R8 nhưng repo không có file này, docstring của test cũng ghi vậy. Quy ước tương ứng của R8 nằm ở `docs/coding.md`, của R7 ở `docs/security.md`. Nên sửa lại dẫn nguồn trong spec.
+  [review] Đạt. Đọc mã thấy diff đáp ứng R1–R12, không có lỗi chặn. Còn vài điểm nhỏ, một phần đã có từ trước diff. Tôi không chạy được test; kết quả 12 đạt là theo thông tin được cung cấp.
+  [harness] đã xuất report.docx, test-cases.xlsx trong runs/20261230-175232-ac3c/
+Diff ở runs/20261230-175232-ac3c/diff.patch. Áp dụng vào repo gốc? (y/n): n
+  [bạn] áp dụng diff vào repo gốc: n
+  [harness] BỊ CHẶN repo.apply_diff repo gốc: người không đồng ý
+  -> done (0 token, 1.0s)
+
+KẾT THÚC: done  | tổng 229490/500000 token

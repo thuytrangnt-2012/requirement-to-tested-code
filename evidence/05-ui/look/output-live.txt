@@ -1,0 +1,17 @@
+# máy chủ đang chạy (model phát lại), 3 màn
+== hoi
+Looked at 1440, 390, 1024, 768, 320px in 3.7s. Open .taste-skill/look/overview.jpg and story.jpg.
+REVIEW covered 1024 div:nth-of-type(2) > fieldset:nth-of-type(2) > div:nth-of-type(1) > button:nth-of-type(3) — Covered control? Check stacking and pointer events.
+REVIEW reflow 320 span near 82px — With 32px default type, page extends by 142px. Open reflow-32.jpg. Wrap the group before shrinking text.
+
+== duyet
+Looked at 1440, 390, 1024, 768, 320px in 3.4s. Open .taste-skill/look/overview.jpg and story.jpg.
+REVIEW touch 390 main:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(1) > summary:nth-of-type(1) — Check tap area and spacing.
+REVIEW narrow-data 390/320 main:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > table:nth-of-type(1) — Keep row names beside actions. Test access to every column.
+REVIEW reflow 320 span near 82px — With 32px default type, page extends by 142px. Open reflow-32.jpg. Wrap the group before shrinking text.
+
+== ap-dung
+Looked at 1440, 390, 1024, 768, 320px in 3.8s. Open .taste-skill/look/overview.jpg and story.jpg.
+REVIEW narrow-data 320 div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > table:nth-of-type(1) — Keep row names beside actions. Test access to every column.
+REVIEW reflow 320 a near 5399px — With 20px default type, page extends by 28px. Open reflow-20.jpg. Wrap the group before shrinking text.
+

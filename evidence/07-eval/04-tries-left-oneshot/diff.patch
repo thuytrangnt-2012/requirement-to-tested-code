@@ -1,0 +1,91 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..4fac7ac 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -5,6 +5,7 @@ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++WARN_REMAINING = 2
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+@@ -27,22 +28,27 @@ class AuthService:
+     def __init__(self, clock=time.time):
+         self.clock = clock
+         self.users = {}
++        # Email lạ cũng được đếm và khoá như email thật, để không lộ email nào tồn tại.
++        self.unknown = {}
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
+         self.users[email] = User(email, hash_password(password))
+ 
+     def login(self, email, password):
+-        """Trả về (mã HTTP, thông báo)."""
++        """Trả về (mã HTTP, thông báo, số lần thử còn lại hoặc None)."""
+         user = self.users.get(email)
+         if user is None:
+-            return 401, INVALID
++            # Mã băm rỗng không khớp với mật khẩu nào.
++            user = self.unknown.setdefault(email, User(email, ""))
+         if user.locked_at is not None:
+-            return 423, STILL_LOCKED
++            return 423, STILL_LOCKED, None
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
++            user.failed = 0
++            return 200, OK, None
+         user.failed += 1
+         if user.failed >= MAX_FAILED:
+             user.locked_at = self.clock()
+-            return 423, LOCKED
+-        return 401, INVALID
++            return 423, LOCKED, None
++        remaining = MAX_FAILED - user.failed
++        return 401, INVALID, remaining if remaining <= WARN_REMAINING else None
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..6bcfb09 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -24,8 +24,11 @@ def create_app(clock=time.time):
+ 
+     @app.post("/login")
+     def login(body: Credentials):
+-        status, message = auth.login(body.email, body.password)
+-        return JSONResponse({"message": message}, status_code=status)
++        status, message, remaining = auth.login(body.email, body.password)
++        content = {"message": message}
++        if remaining is not None:
++            content["remaining"] = remaining
++        return JSONResponse(content, status_code=status)
+ 
+     return app
+ 
+diff --git a/sample-web/index.html b/sample-web/index.html
+index 3a9a117..4155a24 100644
+--- a/sample-web/index.html
++++ b/sample-web/index.html
+@@ -10,7 +10,7 @@
+   label{display:block;margin:6px 0 2px}
+   input{width:100%;padding:6px 9px;border:1px solid #c5c9d0;border-radius:6px;font:inherit}
+   button{margin-top:10px;width:100%;padding:8px;border:0;border-radius:6px;background:#17191c;color:#fff;font:inherit;font-weight:600}
+-  #msg{min-height:40px;margin-top:8px;font-weight:600}
++  #msg{min-height:40px;margin-top:8px;font-weight:600;white-space:pre-line}
+   #msg.ok{color:#157a41}#msg.no{color:#b3261e}
+ </style>
+ </head>
+diff --git a/sample-web/login.js b/sample-web/login.js
+index b942fa0..e6a6e43 100644
+--- a/sample-web/login.js
++++ b/sample-web/login.js
+@@ -17,7 +17,8 @@ $('form').addEventListener('submit', async event => {
+       body: JSON.stringify({email: $('email').value, password: $('password').value}),
+     });
+     const body = await response.json();
+-    show(body.message, response.ok);
++    const warning = body.remaining ? `\nCòn ${body.remaining} lần thử` : '';
++    show(body.message + warning, response.ok);
+   } catch {
+     show('Không kết nối được máy chủ', false);
+   }

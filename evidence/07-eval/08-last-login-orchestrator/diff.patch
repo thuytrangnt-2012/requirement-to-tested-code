@@ -1,0 +1,223 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..cd32187 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -21,6 +21,8 @@ class User:
+     password_hash: str
+     failed: int = 0
+     locked_at: float | None = None
++    last_login: float | None = None
++    failed_since: int = 0
+ 
+ 
+ class AuthService:
+@@ -33,16 +35,20 @@ class AuthService:
+         self.users[email] = User(email, hash_password(password))
+ 
+     def login(self, email, password):
+-        """Trả về (mã HTTP, thông báo)."""
++        """Trả về (mã HTTP, thông báo, dữ liệu thêm khi đăng nhập đúng)."""
+         user = self.users.get(email)
+         if user is None:
+-            return 401, INVALID
++            return 401, INVALID, {}
+         if user.locked_at is not None:
+-            return 423, STILL_LOCKED
++            return 423, STILL_LOCKED, {}
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
++            previous = {"last_login": user.last_login, "failed_since": user.failed_since}
++            user.last_login = self.clock()
++            user.failed_since = 0
++            return 200, OK, previous
+         user.failed += 1
++        user.failed_since += 1
+         if user.failed >= MAX_FAILED:
+             user.locked_at = self.clock()
+-            return 423, LOCKED
+-        return 401, INVALID
++            return 423, LOCKED, {}
++        return 401, INVALID, {}
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..3ec989a 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -24,8 +24,8 @@ def create_app(clock=time.time):
+ 
+     @app.post("/login")
+     def login(body: Credentials):
+-        status, message = auth.login(body.email, body.password)
+-        return JSONResponse({"message": message}, status_code=status)
++        status, message, extra = auth.login(body.email, body.password)
++        return JSONResponse({"message": message, **extra}, status_code=status)
+ 
+     return app
+ 
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..dbf017a
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,132 @@
++from fastapi.testclient import TestClient
++
++from app.main import create_app
++
++EMAIL = "an@example.com"
++PASSWORD = "Demo-pass-1"
++WRONG = "sai-mat-khau"
++INVALID = "Email hoặc mật khẩu không đúng"
++NEW_FIELDS = {"last_login", "failed_since"}
++
++
++class Clock:
++    def __init__(self, now=1000.0):
++        self.now = now
++
++    def __call__(self):
++        return self.now
++
++
++def make(now=1000.0):
++    clock = Clock(now)
++    app = create_app(clock=clock)
++    return TestClient(app), clock, app
++
++
++def login(client, password=PASSWORD, email=EMAIL):
++    return client.post("/login", json={"email": email, "password": password})
++
++
++def fail(client, times):
++    return [login(client, WRONG) for _ in range(times)]
++
++
++def succeed(client):
++    response = login(client)
++    assert response.status_code == 200
++    return response.json()
++
++
++def test_tc01_first_login():
++    client, _, _ = make()
++    body = succeed(client)
++    assert body["last_login"] is None
++    assert body["failed_since"] == 0
++
++
++def test_tc02_last_login_uses_clock():
++    client, clock, _ = make()
++    succeed(client)
++    clock.now = 1600.0
++    fail(client, 1)
++    clock.now = 2200.0
++    assert succeed(client)["last_login"] == 1000.0
++    clock.now = 2800.0
++    assert succeed(client)["last_login"] == 2200.0
++
++
++def test_tc03_failed_since_resets():
++    client, _, _ = make()
++    fail(client, 2)
++    assert succeed(client)["failed_since"] == 2
++    assert succeed(client)["failed_since"] == 0
++
++
++def test_tc04_failures_have_no_new_fields():
++    client, _, _ = make()
++    responses = [login(client, email="la@example.com")]
++    responses += fail(client, 5)
++    responses.append(login(client))
++    assert [r.status_code for r in responses] == [401] * 5 + [423, 423]
++    for response in responses:
++        assert not NEW_FIELDS & response.json().keys()
++
++
++def test_tc05_success_keeps_lock_counter():
++    client, _, _ = make()
++    fail(client, 4)
++    assert succeed(client)["failed_since"] == 4
++    response = login(client, WRONG)
++    assert response.status_code == 423
++    assert response.json()["message"] == "Tài khoản đã bị khoá"
++
++
++def test_tc06_failed_since_for_page_line():
++    client, _, _ = make()
++    succeed(client)
++    fail(client, 2)
++    body = succeed(client)
++    assert body["message"] == "Đăng nhập thành công"
++    assert body["failed_since"] == 2
++
++
++def test_tc07_unknown_email_same_message():
++    client, _, _ = make()
++    unknown = login(client, email="la@example.com")
++    wrong = login(client, WRONG)
++    assert unknown.status_code == wrong.status_code == 401
++    assert unknown.json() == wrong.json() == {"message": INVALID}
++
++
++def test_tc08_last_login_only_in_api():
++    client, clock, _ = make()
++    succeed(client)
++    clock.now += 600
++    body = succeed(client)
++    assert body["last_login"] == 1000.0
++    assert body["message"] == "Đăng nhập thành công"
++
++
++def test_tc09_first_login_counts_all_failures():
++    client, _, _ = make()
++    fail(client, 3)
++    body = succeed(client)
++    assert body["last_login"] is None
++    assert body["failed_since"] == 3
++
++
++def test_tc10_locked_attempts_not_counted():
++    client, _, app = make()
++    fail(client, 5)
++    assert [r.status_code for r in fail(client, 2)] == [423, 423]
++    assert login(client).status_code == 423
++    # API không có mở khoá: gỡ trực tiếp để quan sát failed_since
++    app.state.auth.users[EMAIL].locked_at = None
++    assert succeed(client)["failed_since"] == 5
++
++
++def test_tc11_last_login_keeps_fraction():
++    client, clock, _ = make(1000.75)
++    succeed(client)
++    clock.now = 2000.5
++    assert succeed(client)["last_login"] == 1000.75
+diff --git a/sample-web/index.html b/sample-web/index.html
+index 3a9a117..4155a24 100644
+--- a/sample-web/index.html
++++ b/sample-web/index.html
+@@ -10,7 +10,7 @@
+   label{display:block;margin:6px 0 2px}
+   input{width:100%;padding:6px 9px;border:1px solid #c5c9d0;border-radius:6px;font:inherit}
+   button{margin-top:10px;width:100%;padding:8px;border:0;border-radius:6px;background:#17191c;color:#fff;font:inherit;font-weight:600}
+-  #msg{min-height:40px;margin-top:8px;font-weight:600}
++  #msg{min-height:40px;margin-top:8px;font-weight:600;white-space:pre-line}
+   #msg.ok{color:#157a41}#msg.no{color:#b3261e}
+ </style>
+ </head>
+diff --git a/sample-web/login.js b/sample-web/login.js
+index b942fa0..f52e5f7 100644
+--- a/sample-web/login.js
++++ b/sample-web/login.js
+@@ -17,7 +17,11 @@ $('form').addEventListener('submit', async event => {
+       body: JSON.stringify({email: $('email').value, password: $('password').value}),
+     });
+     const body = await response.json();
+-    show(body.message, response.ok);
++    let text = body.message;
++    if (response.ok && body.failed_since > 0) {
++      text += `\nCó ${body.failed_since} lần đăng nhập sai kể từ lần trước`;
++    }
++    show(text, response.ok);
+   } catch {
+     show('Không kết nối được máy chủ', false);
+   }

@@ -1,0 +1,217 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..9a78132 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -5,6 +5,7 @@ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++LOCK_SECONDS = 15 * 60
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+@@ -38,8 +39,12 @@ class AuthService:
+         if user is None:
+             return 401, INVALID
+         if user.locked_at is not None:
+-            return 423, STILL_LOCKED
++            if self.clock() - user.locked_at < LOCK_SECONDS:
++                return 423, STILL_LOCKED
++            user.failed = 0
++            user.locked_at = None
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
++            user.failed = 0
+             return 200, OK
+         user.failed += 1
+         if user.failed >= MAX_FAILED:
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..f191684
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,185 @@
++"""Test POST /login theo spec R1-R12. Đặt tại tests/test_login.py.
++
++Cần cài thêm pytest và httpx (TestClient dùng), requirements.txt chưa có.
++Chưa chạy. Theo đọc code, TC-09, 10, 11 sẽ fail: chưa đặt lại bộ đếm (R10), chưa tự mở khoá (R11).
++R6 không có test riêng (quy ước, file này tuân theo).
++Phía sample-web của R7 cần kiểm tra bằng cách đọc code.
++"""
++import hashlib
++import logging
++
++import pytest
++from fastapi.testclient import TestClient
++
++from app import auth
++from app.main import create_app
++
++EMAIL = "an@example.com"
++PASSWORD = "Demo-pass-1"
++WRONG = "Sai-mat-khau-9"
++UNKNOWN = "la@example.com"
++ORIGINS = ["http://127.0.0.1:5500", "http://localhost:5500"]
++LOCK_SECONDS = 15 * 60
++
++
++class FakeClock:
++    def __init__(self):
++        self.now = 1_000_000.0
++
++    def __call__(self):
++        return self.now
++
++
++@pytest.fixture
++def clock():
++    return FakeClock()
++
++
++@pytest.fixture
++def app(clock):
++    return create_app(clock=clock)
++
++
++@pytest.fixture
++def client(app):
++    return TestClient(app)
++
++
++def login(client, password=PASSWORD, email=EMAIL):
++    return client.post("/login", json={"email": email, "password": password})
++
++
++def fail(client, times, email=EMAIL):
++    return [login(client, WRONG, email).status_code for _ in range(times)]
++
++
++def lock(client):
++    assert fail(client, 5) == [401] * 4 + [423]
++
++
++def preflight(client, origin, method="POST"):
++    return client.options(
++        "/login",
++        headers={
++            "Origin": origin,
++            "Access-Control-Request-Method": method,
++            "Access-Control-Request-Headers": "content-type",
++        },
++    )
++
++
++def test_tc01_chi_nhan_thong_tin_trong_than_post(client):
++    r = login(client)
++    assert r.status_code == 200
++    assert r.json() == {"message": "Đăng nhập thành công"}
++    params = {"email": EMAIL, "password": PASSWORD}
++    assert client.get("/login", params=params).status_code == 405
++    assert client.post("/login", params=params).status_code == 422
++
++
++def test_tc02_khoa_sau_5_lan_sai(client):
++    assert fail(client, 4) == [401] * 4
++    r = login(client, WRONG)
++    assert r.status_code == 423
++    assert r.json()["message"] == "Tài khoản đã bị khoá"
++    r = login(client)
++    assert r.status_code == 423
++    assert r.json()["message"] == "Tài khoản đang bị khoá"
++
++
++def test_tc03_email_la_va_sai_mat_khau_giong_nhau(client):
++    for _ in range(4):
++        unknown = login(client, WRONG, UNKNOWN)
++        known = login(client, WRONG)
++        assert unknown.status_code == known.status_code == 401
++        assert unknown.json() == known.json() == {"message": "Email hoặc mật khẩu không đúng"}
++
++
++def test_tc04_bao_ve_mat_khau(app, client, monkeypatch, caplog, capsys):
++    real = auth.hmac.compare_digest
++    calls = []
++
++    def spy(a, b):
++        calls.append(True)
++        return real(a, b)
++
++    monkeypatch.setattr(auth.hmac, "compare_digest", spy)
++    caplog.set_level(logging.DEBUG)
++    assert login(client).status_code == 200
++    assert calls
++    fail(client, 5)
++    login(client)
++    assert PASSWORD not in repr(vars(app.state.auth.users[EMAIL]))
++    out = capsys.readouterr()
++    text = caplog.text + out.out + out.err
++    assert PASSWORD not in text
++    assert WRONG not in text
++
++
++def test_tc05_tach_nghiep_vu_va_clock(app, client, clock, monkeypatch):
++    lock(client)
++    assert app.state.auth.users[EMAIL].locked_at == clock.now
++    monkeypatch.setattr(app.state.auth, "login", lambda email, password: (418, "gia"))
++    r = login(client)
++    assert r.status_code == 418
++    assert r.json() == {"message": "gia"}
++
++
++def test_tc06_phan_hoi_cho_web(client):
++    ok = login(client)
++    bad = login(client, WRONG)
++    fail(client, 4)
++    locked = login(client)
++    assert ok.is_success
++    assert not bad.is_success
++    assert not locked.is_success
++    for r in (ok, bad, locked):
++        assert isinstance(r.json()["message"], str) and r.json()["message"]
++
++
++def test_tc07_cors(client):
++    body = {"email": EMAIL, "password": PASSWORD}
++    for origin in ORIGINS:
++        pre = preflight(client, origin)
++        assert pre.status_code == 200
++        assert pre.headers["access-control-allow-origin"] == origin
++        r = client.post("/login", json=body, headers={"Origin": origin})
++        assert r.headers["access-control-allow-origin"] == origin
++    evil = preflight(client, "http://evil.example")
++    assert evil.status_code == 400
++    assert "access-control-allow-origin" not in evil.headers
++    for method in ("GET", "PUT", "DELETE"):
++        assert preflight(client, ORIGINS[0], method).status_code == 400
++
++
++def test_tc08_ngoai_le_khi_khoa(client):
++    assert fail(client, 6, UNKNOWN) == [401] * 6
++    lock(client)
++
++
++def test_tc09_dang_nhap_dung_dat_lai_bo_dem(client):
++    for _ in range(2):
++        assert fail(client, 4) == [401] * 4
++        assert login(client).status_code == 200
++
++
++def test_tc10_tu_mo_sau_15_phut(client, clock):
++    lock(client)
++    start = clock.now
++    clock.now = start + 10 * 60
++    assert login(client, WRONG).status_code == 423
++    clock.now = start + LOCK_SECONDS - 1
++    assert login(client).status_code == 423
++    clock.now = start + LOCK_SECONDS + 1
++    assert login(client).status_code == 200
++
++
++def test_tc11_sau_mo_khoa_bo_dem_tinh_lai(client, clock):
++    lock(client)
++    clock.now += LOCK_SECONDS + 1
++    lock(client)
++
++
++def test_tc12_giu_nguyen_sha256(app):
++    expected = hashlib.sha256(PASSWORD.encode("utf-8")).hexdigest()
++    assert app.state.auth.users[EMAIL].password_hash == expected

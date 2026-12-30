@@ -1,0 +1,4 @@
+{
+  "request": "Chống dò mật khẩu nhanh khi đăng nhập. Mỗi email (cả email lạ) chỉ được thử 3 lần trong 60 giây bất kỳ, tính cả lần đúng. Lần thử vượt quá trả 429, thông báo 'Bạn thử quá nhanh, hãy đợi một lát' và trường retry_after là số giây còn phải đợi (làm tròn lên). Lần bị 429 không tính là lần thử, không tính là lần sai và không kéo dài thời gian đợi. Luật khoá sau 5 lần sai giữ nguyên. Trang đăng nhập hiện đúng thông báo đó.",
+  "notes": "Làm đúng như mô tả trong yêu cầu."
+}

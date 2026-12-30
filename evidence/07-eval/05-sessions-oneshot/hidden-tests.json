@@ -1,0 +1,12 @@
+{
+ "passed": [
+  "test_each_login_gives_its_own_long_token",
+  "test_me_needs_a_good_token",
+  "test_logout_ends_only_that_token",
+  "test_a_token_ends_30_minutes_after_it_was_given_even_if_used",
+  "test_the_web_page_may_call_both_paths",
+  "UI-01",
+  "UI-02"
+ ],
+ "failed": []
+}

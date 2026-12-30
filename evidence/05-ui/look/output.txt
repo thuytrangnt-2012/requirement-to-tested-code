@@ -1,0 +1,4 @@
+$ node ../.agents/skills/design-taste-frontend/scripts/look.mjs web/dist/index.html --kind dashboard
+Looked at 1440, 390, 1024, 768, 320px in 3.8s. Open .taste-skill/look/overview.jpg and story.jpg.
+REVIEW resource 1440/390/1024/768/320 browser — Fetch returned HTTP 404. Check the network panel.
+REVIEW reflow 320 page — With 32px default type, page extends by 74px. Open reflow-32.jpg. Wrap the group before shrinking text.

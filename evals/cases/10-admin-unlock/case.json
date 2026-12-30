@@ -1,0 +1,4 @@
+{
+  "request": "Quản trị viên mở khoá được tài khoản đăng nhập. create_app nhận thêm tham số admin_key (mặc định None). POST /admin/unlock nhận email trong thân yêu cầu và khoá quản trị trong header X-Admin-Key. Đúng khoá: mở khoá, đưa số lần sai về 0, trả 200 (tài khoản không bị khoá cũng trả 200). Thiếu hoặc sai khoá trả 403. Khi admin_key là None hoặc chuỗi rỗng thì đường dẫn này luôn trả 403. Đúng khoá nhưng email không tồn tại trả 404. So khoá bằng hàm chạy thời gian cố định, không ghi khoá vào log. Luật khoá sau 5 lần sai giữ nguyên.",
+  "notes": "Làm đúng như mô tả trong yêu cầu."
+}

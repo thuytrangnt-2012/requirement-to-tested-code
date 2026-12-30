@@ -1,0 +1,261 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..59586fd 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,10 +1,12 @@
+ """Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
++import threading
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++WARN_REMAINING = 2
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+@@ -15,6 +17,10 @@ def hash_password(password):
+     return hashlib.sha256(password.encode("utf-8")).hexdigest()
+ 
+ 
++def normalize_email(email):
++    return email.strip().lower()
++
++
+ @dataclass
+ class User:
+     email: str
+@@ -27,22 +33,28 @@ class AuthService:
+     def __init__(self, clock=time.time):
+         self.clock = clock
+         self.users = {}
++        self._lock = threading.Lock()
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
++        email = normalize_email(email)
+         self.users[email] = User(email, hash_password(password))
+ 
+     def login(self, email, password):
+-        """Trả về (mã HTTP, thông báo)."""
+-        user = self.users.get(email)
+-        if user is None:
+-            return 401, INVALID
+-        if user.locked_at is not None:
+-            return 423, STILL_LOCKED
+-        if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
+-        user.failed += 1
+-        if user.failed >= MAX_FAILED:
+-            user.locked_at = self.clock()
+-            return 423, LOCKED
+-        return 401, INVALID
++        """Trả về (mã HTTP, thông báo, số lần thử còn lại hoặc None)."""
++        email = normalize_email(email)
++        with self._lock:
++            # Email lạ cũng có bản ghi (mã băm rỗng, không mật khẩu nào khớp)
++            # để được đếm và khoá giống hệt email thật.
++            user = self.users.setdefault(email, User(email, ""))
++            if user.locked_at is not None:
++                return 423, STILL_LOCKED, None
++            if hmac.compare_digest(user.password_hash, hash_password(password)):
++                user.failed = 0
++                return 200, OK, None
++            user.failed += 1
++            if user.failed >= MAX_FAILED:
++                user.locked_at = self.clock()
++                return 423, LOCKED, None
++            remaining = MAX_FAILED - user.failed
++            return 401, INVALID, remaining if remaining <= WARN_REMAINING else None
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..6bcfb09 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -24,8 +24,11 @@ def create_app(clock=time.time):
+ 
+     @app.post("/login")
+     def login(body: Credentials):
+-        status, message = auth.login(body.email, body.password)
+-        return JSONResponse({"message": message}, status_code=status)
++        status, message, remaining = auth.login(body.email, body.password)
++        content = {"message": message}
++        if remaining is not None:
++            content["remaining"] = remaining
++        return JSONResponse(content, status_code=status)
+ 
+     return app
+ 
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..a2af36f
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,140 @@
++import time
++from concurrent.futures import ThreadPoolExecutor
++from pathlib import Path
++
++import pytest
++from fastapi.testclient import TestClient
++
++import app.auth as auth_module
++from app.main import create_app
++
++EMAIL = "an@example.com"
++STRANGER = "la@example.com"
++PASSWORD = "Demo-pass-1"
++WRONG = "sai-mat-khau"
++INVALID = "Email hoặc mật khẩu không đúng"
++LOCKED = "Tài khoản đã bị khoá"
++STILL_LOCKED = "Tài khoản đang bị khoá"
++
++
++class Clock:
++    def __init__(self):
++        self.now = 1_000_000.0
++
++    def __call__(self):
++        return self.now
++
++
++@pytest.fixture
++def clock():
++    return Clock()
++
++
++@pytest.fixture
++def client(clock):
++    return TestClient(create_app(clock=clock))
++
++
++def login(client, email=EMAIL, password=WRONG):
++    response = client.post("/login", json={"email": email, "password": password})
++    return response.status_code, response.json()
++
++
++def fail(client, times, email=EMAIL):
++    return [login(client, email) for _ in range(times)]
++
++
++def test_tc01_fifth_failure_locks(client):
++    results = fail(client, 5)
++    assert [status for status, _ in results] == [401, 401, 401, 401, 423]
++    assert results[-1][1] == {"message": LOCKED}
++
++
++def test_tc02_locked_rejects_correct_password(client):
++    fail(client, 5)
++    assert login(client, password=PASSWORD) == (423, {"message": STILL_LOCKED})
++
++
++def test_tc03_success_resets_counter(client):
++    fail(client, 4)
++    status, body = login(client, password=PASSWORD)
++    assert status == 200
++    assert "remaining" not in body
++    assert login(client) == (401, {"message": INVALID})
++
++
++def test_tc04_lock_never_expires(client, clock):
++    fail(client, 5)
++    clock.now += 365 * 24 * 3600
++    assert login(client, password=PASSWORD) == (423, {"message": STILL_LOCKED})
++
++
++def test_tc05_remaining_field(client, clock):
++    assert fail(client, 6) == [
++        (401, {"message": INVALID}),
++        (401, {"message": INVALID}),
++        (401, {"message": INVALID, "remaining": 2}),
++        (401, {"message": INVALID, "remaining": 1}),
++        (423, {"message": LOCKED}),
++        (423, {"message": STILL_LOCKED}),
++    ]
++    other = TestClient(create_app(clock=clock))
++    status, body = login(other, password=PASSWORD)
++    assert status == 200
++    assert "remaining" not in body
++
++
++def test_tc06_web_shows_remaining(client):
++    assert fail(client, 4)[-1][1].get("remaining") == 1
++    # Kiểm tra tĩnh; hiển thị thật được kiểm bằng thao tác trên trang.
++    here = Path(__file__).resolve()
++    web = next(p / "sample-web" for p in here.parents if (p / "sample-web").is_dir())
++    source = (web / "login.js").read_text(encoding="utf-8")
++    assert "remaining" in source
++    assert "lần thử" in source
++
++
++def test_tc07_unknown_email_behaves_like_real(clock):
++    real = fail(TestClient(create_app(clock=clock)), 7, EMAIL)
++    unknown = fail(TestClient(create_app(clock=clock)), 7, STRANGER)
++    assert unknown == real
++
++
++def test_tc08_same_message_for_unknown_and_wrong(client):
++    unknown = login(client, STRANGER, PASSWORD)
++    wrong = login(client)
++    assert unknown == wrong == (401, {"message": INVALID})
++
++
++def test_tc09_unknown_counters_are_not_evicted(client):
++    fail(client, 2, STRANGER)
++    for i in range(2000):
++        login(client, f"nguoi-la-{i}@example.com")
++    assert login(client, STRANGER) == (401, {"message": INVALID, "remaining": 2})
++
++
++@pytest.mark.parametrize("email", [EMAIL, STRANGER])
++def test_tc10_email_is_normalized(client, email):
++    login(client, email.upper())
++    login(client, f"  {email}  ")
++    assert login(client, email.title()) == (401, {"message": INVALID, "remaining": 2})
++
++
++def test_tc11_parallel_failures_are_counted_correctly(clock, monkeypatch):
++    app = create_app(clock=clock)
++    original = auth_module.hash_password
++
++    def slow_hash(password):
++        time.sleep(0.05)
++        return original(password)
++
++    # Làm chậm bước băm để các yêu cầu chồng lên nhau.
++    monkeypatch.setattr(auth_module, "hash_password", slow_hash)
++    with ThreadPoolExecutor(max_workers=10) as pool:
++        results = list(pool.map(lambda _: login(TestClient(app)), range(10)))
++
++    messages = [body["message"] for _, body in results]
++    assert sorted(status for status, _ in results) == [401] * 4 + [423] * 6
++    assert messages.count(LOCKED) == 1
++    assert messages.count(STILL_LOCKED) == 5
++    assert sorted(body["remaining"] for _, body in results if "remaining" in body) == [1, 2]
+diff --git a/sample-web/index.html b/sample-web/index.html
+index 3a9a117..4155a24 100644
+--- a/sample-web/index.html
++++ b/sample-web/index.html
+@@ -10,7 +10,7 @@
+   label{display:block;margin:6px 0 2px}
+   input{width:100%;padding:6px 9px;border:1px solid #c5c9d0;border-radius:6px;font:inherit}
+   button{margin-top:10px;width:100%;padding:8px;border:0;border-radius:6px;background:#17191c;color:#fff;font:inherit;font-weight:600}
+-  #msg{min-height:40px;margin-top:8px;font-weight:600}
++  #msg{min-height:40px;margin-top:8px;font-weight:600;white-space:pre-line}
+   #msg.ok{color:#157a41}#msg.no{color:#b3261e}
+ </style>
+ </head>
+diff --git a/sample-web/login.js b/sample-web/login.js
+index b942fa0..0499907 100644
+--- a/sample-web/login.js
++++ b/sample-web/login.js
+@@ -17,7 +17,8 @@ $('form').addEventListener('submit', async event => {
+       body: JSON.stringify({email: $('email').value, password: $('password').value}),
+     });
+     const body = await response.json();
+-    show(body.message, response.ok);
++    const extra = body.remaining === undefined ? '' : `\nCòn ${body.remaining} lần thử`;
++    show(body.message + extra, response.ok);
+   } catch {
+     show('Không kết nối được máy chủ', false);
+   }

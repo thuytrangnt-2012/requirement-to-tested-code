@@ -1,0 +1,369 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..ed7343f 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,14 +1,18 @@
+-"""Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
++"""Đăng nhập, khoá tài khoản và token phiên. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
++import secrets
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++TOKEN_TTL = 30 * 60
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+ STILL_LOCKED = "Tài khoản đang bị khoá"
++LOGGED_OUT = "Đã đăng xuất"
++UNAUTHORIZED = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
+ 
+ 
+ def hash_password(password):
+@@ -27,22 +31,45 @@ class AuthService:
+     def __init__(self, clock=time.time):
+         self.clock = clock
+         self.users = {}
++        self.sessions = {}  # token -> (email, thời điểm cấp)
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
+         self.users[email] = User(email, hash_password(password))
+ 
+     def login(self, email, password):
+-        """Trả về (mã HTTP, thông báo)."""
++        """Trả về (mã HTTP, thông báo, token hoặc None)."""
+         user = self.users.get(email)
+         if user is None:
+-            return 401, INVALID
++            return 401, INVALID, None
+         if user.locked_at is not None:
+-            return 423, STILL_LOCKED
++            return 423, STILL_LOCKED, None
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
++            return 200, OK, self._issue_token(email)
+         user.failed += 1
+         if user.failed >= MAX_FAILED:
+             user.locked_at = self.clock()
+-            return 423, LOCKED
+-        return 401, INVALID
++            return 423, LOCKED, None
++        return 401, INVALID, None
++
++    def _issue_token(self, email):
++        token = secrets.token_urlsafe(32)
++        self.sessions[token] = (email, self.clock())
++        return token
++
++    def email_of(self, token):
++        """Trả về email của token còn hiệu lực, ngược lại None."""
++        session = self.sessions.get(token)
++        if session is None:
++            return None
++        email, issued_at = session
++        if self.clock() - issued_at > TOKEN_TTL:
++            self.sessions.pop(token, None)
++            return None
++        return email
++
++    def logout(self, token):
++        """Huỷ token. Trả về False nếu token không còn hiệu lực."""
++        if self.email_of(token) is None:
++            return False
++        return self.sessions.pop(token, None) is not None
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..c56663b 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -1,12 +1,12 @@
+-"""API đăng nhập: POST /login."""
++"""API đăng nhập: POST /login, GET /me, POST /logout."""
+ import time
+ 
+-from fastapi import FastAPI
++from fastapi import FastAPI, Header
+ from fastapi.middleware.cors import CORSMiddleware
+ from fastapi.responses import JSONResponse
+ from pydantic import BaseModel
+ 
+-from .auth import AuthService
++from .auth import LOGGED_OUT, UNAUTHORIZED, AuthService
+ 
+ WEB_ORIGINS = ["http://127.0.0.1:5500", "http://localhost:5500"]
+ 
+@@ -16,16 +16,41 @@ class Credentials(BaseModel):
+     password: str
+ 
+ 
++def bearer_token(authorization):
++    scheme, _, token = (authorization or "").partition(" ")
++    return token if scheme.lower() == "bearer" else ""
++
++
++def unauthorized():
++    return JSONResponse({"message": UNAUTHORIZED}, status_code=401)
++
++
+ def create_app(clock=time.time):
+     app = FastAPI()
+-    app.add_middleware(CORSMiddleware, allow_origins=WEB_ORIGINS, allow_methods=["POST"], allow_headers=["*"])
++    app.add_middleware(CORSMiddleware, allow_origins=WEB_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["*"])
+     auth = AuthService(clock)
+     app.state.auth = auth
+ 
+     @app.post("/login")
+     def login(body: Credentials):
+-        status, message = auth.login(body.email, body.password)
+-        return JSONResponse({"message": message}, status_code=status)
++        status, message, token = auth.login(body.email, body.password)
++        content = {"message": message}
++        if token:
++            content["token"] = token
++        return JSONResponse(content, status_code=status)
++
++    @app.get("/me")
++    def me(authorization: str | None = Header(None)):
++        email = auth.email_of(bearer_token(authorization))
++        if email is None:
++            return unauthorized()
++        return {"email": email}
++
++    @app.post("/logout")
++    def logout(authorization: str | None = Header(None)):
++        if not auth.logout(bearer_token(authorization)):
++            return unauthorized()
++        return {"message": LOGGED_OUT}
+ 
+     return app
+ 
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..5bb49fa
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,189 @@
++from pathlib import Path
++
++from fastapi.testclient import TestClient
++
++from app import auth as auth_module
++from app import main as main_module
++from app.main import create_app
++
++EMAIL = "an@example.com"
++PASSWORD = "Demo-pass-1"
++ORIGIN = "http://127.0.0.1:5500"
++
++
++class Clock:
++    def __init__(self):
++        self.now = 1_000_000.0
++
++    def __call__(self):
++        return self.now
++
++
++def make():
++    clock = Clock()
++    return TestClient(create_app(clock=clock)), clock
++
++
++def login(client, password=PASSWORD):
++    return client.post("/login", json={"email": EMAIL, "password": password})
++
++
++def token_of(client):
++    response = login(client)
++    assert response.status_code == 200
++    return response.json()["token"]
++
++
++def bearer(token):
++    return {"Authorization": f"Bearer {token}"}
++
++
++def me(client, token):
++    return client.get("/me", headers=bearer(token))
++
++
++def logout(client, token):
++    return client.post("/logout", headers=bearer(token))
++
++
++def unauthorized_responses():
++    client, clock = make()
++    revoked = token_of(client)
++    assert logout(client, revoked).status_code == 200
++    expired = token_of(client)
++    clock.now += 30 * 60 + 1
++    responses = []
++    for headers in ({}, bearer("x" * 43), bearer(revoked), bearer(expired)):
++        responses.append(client.get("/me", headers=headers))
++        responses.append(client.post("/logout", headers=headers))
++    return responses
++
++
++def web_file(name):
++    return (Path.cwd().parent / "sample-web" / name).read_text(encoding="utf-8")
++
++
++def test_tc01_token_random_and_long():
++    client, _ = make()
++    tokens = [token_of(client) for _ in range(20)]
++    assert all(isinstance(t, str) and len(t) >= 32 for t in tokens)
++    assert len(set(tokens)) == len(tokens)
++
++
++def test_tc02_me_returns_email():
++    client, _ = make()
++    response = me(client, token_of(client))
++    assert response.status_code == 200
++    assert response.json()["email"] == EMAIL
++
++
++def test_tc03_logout_revokes_only_that_token():
++    client, _ = make()
++    first, second = token_of(client), token_of(client)
++    assert logout(client, first).status_code == 200
++    assert me(client, first).status_code == 401
++    assert me(client, second).status_code == 200
++
++
++def test_tc04_invalid_missing_revoked_token():
++    client, _ = make()
++    valid, revoked = token_of(client), token_of(client)
++    assert logout(client, revoked).status_code == 200
++    cases = (
++        {},
++        bearer("x" * 43),
++        {"Authorization": valid},
++        {"Authorization": f"Basic {valid}"},
++        bearer(revoked),
++    )
++    for headers in cases:
++        assert client.get("/me", headers=headers).status_code == 401
++        assert client.post("/logout", headers=headers).status_code == 401
++
++
++def test_tc05_expiry_uses_injected_clock():
++    client, clock = make()
++    token = token_of(client)
++    clock.now += 30 * 60 - 1
++    assert me(client, token).status_code == 200
++    clock.now += 2
++    assert me(client, token).status_code == 401
++    assert logout(client, token).status_code == 401
++
++
++def test_tc06_cors_allows_me_and_logout():
++    client, _ = make()
++    for method, path in (("GET", "/me"), ("POST", "/logout")):
++        response = client.options(path, headers={
++            "Origin": ORIGIN,
++            "Access-Control-Request-Method": method,
++            "Access-Control-Request-Headers": "authorization",
++        })
++        assert response.status_code == 200
++        assert response.headers["access-control-allow-origin"] == ORIGIN
++        assert method in response.headers["access-control-allow-methods"]
++        assert "authorization" in response.headers["access-control-allow-headers"].lower()
++    response = client.get("/me", headers={"Origin": ORIGIN, **bearer(token_of(client))})
++    assert response.status_code == 200
++    assert response.headers["access-control-allow-origin"] == ORIGIN
++
++
++def test_tc07_page_shows_session_expiry_line():
++    client, _ = make()
++    assert login(client).status_code == 200
++    source = web_file("login.js") + web_file("index.html")
++    assert "Phiên hết hạn sau 30 phút" in source
++
++
++def test_tc08_page_has_no_other_token_changes():
++    client, _ = make()
++    response = login(client, "sai-mat-khau")
++    assert response.status_code == 401
++    assert response.json()["message"] == "Email hoặc mật khẩu không đúng"
++    assert "token" not in response.json()
++    script = web_file("login.js")
++    for word in ("/me", "/logout", "Authorization", "localStorage", "sessionStorage"):
++        assert word not in script
++
++
++def test_tc09_unauthorized_share_one_message():
++    responses = unauthorized_responses()
++    assert all(r.status_code == 401 for r in responses)
++    messages = {r.json()["message"] for r in responses}
++    assert len(messages) == 1
++    assert messages.pop()
++
++
++def test_tc10_logout_returns_message():
++    client, _ = make()
++    response = logout(client, token_of(client))
++    assert response.status_code == 200
++    message = response.json()["message"]
++    assert isinstance(message, str) and message
++
++
++def test_tc11_lockout_keeps_issued_tokens():
++    client, _ = make()
++    token = token_of(client)
++    for _ in range(5):
++        response = login(client, "sai-mat-khau")
++    assert response.status_code == 423
++    assert me(client, token).status_code == 200
++    assert logout(client, token).status_code == 200
++
++
++def test_tc12_messages_are_module_constants():
++    constants = {
++        value
++        for module in (auth_module, main_module)
++        for name, value in vars(module).items()
++        if name.isupper() and isinstance(value, str)
++    }
++    client, _ = make()
++    token = token_of(client)
++    success = logout(client, token)
++    failure = me(client, token)
++    assert success.status_code == 200
++    assert failure.status_code == 401
++    assert success.json()["message"] in constants
++    assert failure.json()["message"] in constants
+diff --git a/sample-web/index.html b/sample-web/index.html
+index 3a9a117..4155a24 100644
+--- a/sample-web/index.html
++++ b/sample-web/index.html
+@@ -10,7 +10,7 @@
+   label{display:block;margin:6px 0 2px}
+   input{width:100%;padding:6px 9px;border:1px solid #c5c9d0;border-radius:6px;font:inherit}
+   button{margin-top:10px;width:100%;padding:8px;border:0;border-radius:6px;background:#17191c;color:#fff;font:inherit;font-weight:600}
+-  #msg{min-height:40px;margin-top:8px;font-weight:600}
++  #msg{min-height:40px;margin-top:8px;font-weight:600;white-space:pre-line}
+   #msg.ok{color:#157a41}#msg.no{color:#b3261e}
+ </style>
+ </head>
+diff --git a/sample-web/login.js b/sample-web/login.js
+index b942fa0..43d7c5a 100644
+--- a/sample-web/login.js
++++ b/sample-web/login.js
+@@ -1,5 +1,6 @@
+ // Gửi email và mật khẩu sang sample-auth-api, hiện thông báo server trả về.
+ const API = window.API_URL || 'http://127.0.0.1:8000';
++const SESSION_NOTICE = 'Phiên hết hạn sau 30 phút';
+ const $ = id => document.getElementById(id);
+ 
+ function show(text, ok) {
+@@ -17,7 +18,7 @@ $('form').addEventListener('submit', async event => {
+       body: JSON.stringify({email: $('email').value, password: $('password').value}),
+     });
+     const body = await response.json();
+-    show(body.message, response.ok);
++    show(response.ok ? `${body.message}\n${SESSION_NOTICE}` : body.message, response.ok);
+   } catch {
+     show('Không kết nối được máy chủ', false);
+   }

@@ -1,0 +1,96 @@
+[
+ {
+  "query": "thông báo lỗi đăng nhập",
+  "result": "found",
+  "passages": [
+   {
+    "source": "sample-auth-api/docs/security.md",
+    "lines": [
+     11,
+     13
+    ],
+    "score": 9.3,
+    "quote": "Áp dụng cho mọi màn hình và API có đăng nhập.\nThông báo đăng nhập thất bại không được cho biết email có tồn tại hay không.\nEmail lạ và mật khẩu sai dùng chung một thông báo.",
+    "matches_source": true
+   },
+   {
+    "source": "sample-auth-api/docs/security.md",
+    "lines": [
+     17,
+     17
+    ],
+    "score": 3.72,
+    "quote": "- Thông tin đăng nhập chỉ gửi trong thân yêu cầu POST, không đưa vào URL.",
+    "matches_source": true
+   }
+  ]
+ },
+ {
+  "query": "đăng nhập thất bại có cho biết email tồn tại không",
+  "result": "found",
+  "passages": [
+   {
+    "source": "sample-auth-api/docs/security.md",
+    "lines": [
+     11,
+     13
+    ],
+    "score": 20.33,
+    "quote": "Áp dụng cho mọi màn hình và API có đăng nhập.\nThông báo đăng nhập thất bại không được cho biết email có tồn tại hay không.\nEmail lạ và mật khẩu sai dùng chung một thông báo.",
+    "matches_source": true
+   }
+  ]
+ },
+ {
+  "query": "mật khẩu có được ghi vào log không",
+  "result": "found",
+  "passages": [
+   {
+    "source": "sample-auth-api/docs/security.md",
+    "lines": [
+     5,
+     7
+    ],
+    "score": 8.92,
+    "quote": "- Không lưu mật khẩu dạng chữ thường, chỉ lưu mã băm.\n- So sánh mã băm bằng hàm chạy thời gian cố định.\n- Không ghi mật khẩu vào log.",
+    "matches_source": true
+   }
+  ]
+ },
+ {
+  "query": "test dùng pytest đặt trong thư mục nào",
+  "result": "found",
+  "passages": [
+   {
+    "source": "sample-auth-api/docs/coding.md",
+    "lines": [
+     11,
+     12
+    ],
+    "score": 12.39,
+    "quote": "- Test dùng pytest, đặt trong `tests/`.\n- Tạo app bằng `create_app(clock=...)` để mỗi test có dữ liệu riêng.",
+    "matches_source": true
+   }
+  ]
+ },
+ {
+  "query": "thời gian khoá tài khoản",
+  "result": "not found",
+  "passages": []
+ },
+ {
+  "query": "đặt lại bộ đếm sai",
+  "result": "not found",
+  "passages": []
+ },
+ {
+  "query": "khoá tài khoản bao lâu",
+  "result": "not found",
+  "passages": []
+ },
+ {
+  "query": "chính sách nghỉ phép của công ty",
+  "result": "not found",
+  "passages": []
+ }
+]

@@ -1,0 +1,389 @@
+2 cases ready: 01-lockout, 02-email-case
+
+=== 01-lockout: shared steps 0-4
+  [harness] running from step 0: Settings
+
+== Step 0: Settings
+  [harness] copied sample-auth-api, sample-web to runs/eval-20261230-185936-01-lockout-shared/workspace/
+  -> done (0 token, 0.8s)
+
+== Step 1: Analyze repos
+  [harness] loaded skill analyze-repo
+  [repo:sample-auth-api] model claude-sonnet-5-6/low: +2378 tokens, total 2378
+  [repo:sample-auth-api] repo.list sample-auth-api
+  [repo:sample-auth-api] model claude-sonnet-5-6/low: +2813 tokens, total 5191
+  [repo:sample-auth-api] repo.read_file sample-auth-api/app/main.py
+  [repo:sample-auth-api] repo.read_file sample-auth-api/app/auth.py
+  [repo:sample-auth-api] repo.read_file sample-auth-api/app/__init__.py
+  [repo:sample-auth-api] repo.read_file sample-auth-api/docs/coding.md
+  [repo:sample-auth-api] repo.read_file sample-auth-api/docs/security.md
+  [repo:sample-auth-api] repo.read_file sample-auth-api/pytest.ini
+  [repo:sample-auth-api] repo.read_file sample-auth-api/requirements.txt
+  [repo:sample-auth-api] model claude-sonnet-5-6/low: +7008 tokens, total 12199
+  [repo:sample-web] model claude-sonnet-5-6/low: +2370 tokens, total 14569
+  [repo:sample-web] repo.list sample-web
+  [repo:sample-web] model claude-sonnet-5-6/low: +2598 tokens, total 17167
+  [repo:sample-web] repo.read_file sample-web/README.md
+  [repo:sample-web] repo.read_file sample-web/package.json
+  [repo:sample-web] repo.read_file sample-web/index.html
+  [repo:sample-web] repo.read_file sample-web/login.js
+  [repo:sample-web] model claude-sonnet-5-6/low: +12549 tokens, total 29716
+  -> done (29716 token, 39.9s)
+
+== Step 2: Requirement
+  [harness] requirement: Đăng nhập bằng email và mật khẩu, khoá tài khoản sau 5 lần nhập sai.
+  [harness] complexity: medium (6/9)
+  [harness] suggested model/effort (not applied): repo=claude-haiku-5-5/low, spec=claude-sonnet-5-6/medium, tc=claude-sonnet-5-6/medium, orch=claude-sonnet-5-6/medium, code=claude-sonnet-5-6/medium, rev=claude-sonnet-5-6/high
+  -> done (0 token, 0.3s)
+
+== Step 3: Spec
+  [harness] loaded skill write-spec
+  [spec] model claude-sonnet-5-6/medium: +5035 tokens, total 34751
+  [RAG] search "khoá tài khoản nhập sai mật khẩu": overview.md:4, overview.md:36
+  [spec] docs.search khoá tài khoản nhập sai mật khẩu
+  [RAG] search "thông báo đăng nhập thất bại": sample-auth-api/docs/security.md:11, overview.md:4, overview.md:36
+  [spec] docs.search thông báo đăng nhập thất bại
+  [RAG] search "mở khoá tài khoản": overview.md:4, overview.md:36
+  [spec] docs.search mở khoá tài khoản
+  [RAG] search "mật khẩu lưu băm, log": sample-auth-api/docs/security.md:5, overview.md:4
+  [spec] docs.search mật khẩu lưu băm, log
+  [RAG] search "kiểm tra định dạng email đầu vào": overview.md:36
+  [spec] docs.search kiểm tra định dạng email đầu vào
+  [spec] model claude-sonnet-5-6/medium: +18204 tokens, total 52955
+  [you] answer R13: Khoá 15 phút rồi tự mở. Đăng nhập đúng thì số lần sai về 0. Email lạ không bị khoá. (Nếu ghi chú này không nói tới điều đang hỏi: Trả cùng mã và thông báo chung như khi sai mật khẩu, kể cả khi tài khoản bị khoá)
+  [you] answer R14: Khoá 15 phút rồi tự mở. Đăng nhập đúng thì số lần sai về 0. Email lạ không bị khoá. (Nếu ghi chú này không nói tới điều đang hỏi: Liên tiếp: đăng nhập thành công thì đặt lại bộ đếm)
+  [you] answer R15: Khoá 15 phút rồi tự mở. Đăng nhập đúng thì số lần sai về 0. Email lạ không bị khoá. (Nếu ghi chú này không nói tới điều đang hỏi: Tự mở sau một khoảng thời gian (cần nêu bao lâu))
+  [you] answer R16: Khoá 15 phút rồi tự mở. Đăng nhập đúng thì số lần sai về 0. Email lạ không bị khoá. (Nếu ghi chú này không nói tới điều đang hỏi: Kiểm tra ở cả trang web và API)
+  -> done (23239 token, 17.2s)
+
+== Step 4: Test cases
+  [harness] loaded skill write-test-cases
+  [tc] model claude-sonnet-5-6/medium: +3697 tokens, total 56652
+  [tc] repo.list .
+  [tc] model claude-sonnet-5-6/medium: +4194 tokens, total 60846
+  [tc] repo.read_file sample-auth-api/app/main.py
+  [tc] repo.read_file sample-auth-api/app/auth.py
+  [tc] repo.read_file sample-auth-api/docs/security.md
+  [tc] repo.read_file sample-auth-api/docs/coding.md
+  [tc] repo.read_file sample-auth-api/pytest.ini
+  [tc] repo.read_file sample-web/login.js
+  [tc] repo.read_file sample-web/index.html
+  [tc] repo.read_file sample-web/README.md
+  [tc] model claude-sonnet-5-6/medium: +12737 tokens, total 73583
+  [harness] repo.write_file sample-auth-api/tests/test_login.py
+  [harness] spec:
+R1: Người dùng đăng nhập bằng email và mật khẩu.
+R2: Tài khoản bị khoá sau 5 lần nhập sai mật khẩu.
+R3: API cung cấp POST /login để đăng nhập. [overview.md:7]
+R4: Đăng nhập thành công trả mã 200. [overview.md:15]
+R5: Tài khoản đã khoá không đăng nhập được, kể cả khi mật khẩu đúng. [overview.md:13]
+R6: Thông báo đăng nhập thất bại không được cho biết email có tồn tại hay không. [sample-auth-api/docs/security.md:12]
+R7: Email lạ và mật khẩu sai dùng chung một thông báo. [sample-auth-api/docs/security.md:13]
+R8: Chỉ lưu mã băm của mật khẩu, không lưu dạng chữ thường. [sample-auth-api/docs/security.md:5]
+R9: So sánh mã băm bằng hàm chạy thời gian cố định. [sample-auth-api/docs/security.md:6]
+R10: Không ghi mật khẩu vào log. [sample-auth-api/docs/security.md:7]
+R11: Thông tin đăng nhập chỉ gửi trong thân POST, không đưa vào URL. [overview.md:24]
+R12: Trang đăng nhập hiện thông báo server trả về; kiểu thành công hay lỗi dựa theo response.ok. [overview.md:46]
+R13: Báo "bị khoá" (423) chỉ xảy ra với email tồn tại, trái với quy ước không tiết lộ email. Xử lý thế nào? Answer: Khoá 15 phút rồi tự mở. Đăng nhập đúng thì số lần sai về 0. Email lạ không bị khoá. (Nếu ghi chú này không nói tới điều đang hỏi: Trả cùng mã và thông báo chung như khi sai mật khẩu, kể cả khi tài khoản bị khoá)
+R14: 5 lần sai được tính thế nào? Answer: Khoá 15 phút rồi tự mở. Đăng nhập đúng thì số lần sai về 0. Email lạ không bị khoá. (Nếu ghi chú này không nói tới điều đang hỏi: Liên tiếp: đăng nhập thành công thì đặt lại bộ đếm)
+R15: Tài khoản bị khoá được mở lại bằng cách nào? Answer: Khoá 15 phút rồi tự mở. Đăng nhập đúng thì số lần sai về 0. Email lạ không bị khoá. (Nếu ghi chú này không nói tới điều đang hỏi: Tự mở sau một khoảng thời gian (cần nêu bao lâu))
+R16: Có cần kiểm tra email để trống hoặc sai định dạng và mật khẩu để trống không? Answer: Khoá 15 phút rồi tự mở. Đăng nhập đúng thì số lần sai về 0. Email lạ không bị khoá. (Nếu ghi chú này không nói tới điều đang hỏi: Kiểm tra ở cả trang web và API)
+test cases:
+  TC-01 [R4] Đăng nhập bằng đúng email và mật khẩu -> Mã 200, thông báo "Đăng nhập thành công"
+        on the page: an@example.com / Demo-pass-1 x1 => "Đăng nhập thành công"
+  TC-02 [R7] Đăng nhập bằng email lạ, so với đăng nhập sai mật khẩu của email có thật -> Cả hai trả mã 401 với cùng thông báo "Email hoặc mật khẩu không đúng"
+        on the page: la@example.com / Sai-pass-9 x1 => "Email hoặc mật khẩu không đúng"
+  TC-03 [R11] Gửi email và mật khẩu trên URL bằng GET và bằng POST không có thân -> GET trả 405; POST không có thân bị từ chối (400 hoặc 422), không đăng nhập được
+        on the page: not tried on the page
+  TC-04 [R5] Sai mật khẩu 5 lần rồi nhập đúng mật khẩu -> Không đăng nhập được: mã 401, thông báo chung "Email hoặc mật khẩu không đúng"
+        on the page: an@example.com / Sai-pass-9 x5; an@example.com / Demo-pass-1 x1 => "Email hoặc mật khẩu không đúng"
+  TC-05 [R13] Sai 6 lần liên tiếp với email có thật và với email lạ, so sánh từng phản hồi -> Mọi lần đều trả 401 và thông báo chung, không phân biệt được email có tồn tại; email lạ không bị khoá
+        on the page: an@example.com / Sai-pass-9 x5 => "Email hoặc mật khẩu không đúng"
+  TC-06 [R14] Sai 4 lần, đăng nhập đúng, sai thêm 4 lần, rồi đăng nhập đúng -> Số lần sai về 0 sau khi đăng nhập đúng; lần cuối trả 200
+        on the page: an@example.com / Sai-pass-9 x4; an@example.com / Demo-pass-1 x1; an@example.com / Sai-pass-9 x4; an@example.com / Demo-pass-1 x1 => "Đăng nhập thành công"
+  TC-07 [R15] Tài khoản bị khoá, sau 14 phút nhập đúng mật khẩu -> Vẫn bị từ chối: mã 401, thông báo chung
+        on the page: an@example.com / Sai-pass-9 x5; skip 14 minutes; an@example.com / Demo-pass-1 x1 => "Email hoặc mật khẩu không đúng"
+  TC-08 [R15] Tài khoản bị khoá, sau 15 phút nhập đúng mật khẩu -> Tài khoản tự mở: mã 200, "Đăng nhập thành công"
+        on the page: an@example.com / Sai-pass-9 x5; skip 15 minutes; an@example.com / Demo-pass-1 x1 => "Đăng nhập thành công"
+  TC-09 [R16] Gọi API với email trống, email sai định dạng, mật khẩu trống -> Mỗi yêu cầu bị từ chối do dữ liệu không hợp lệ (400 hoặc 422)
+        on the page: not tried on the page
+  TC-10 [R8] Kiểm tra dữ liệu người dùng được lưu -> Chỉ có mã băm, không có mật khẩu dạng chữ thường
+        on the page: not tried on the page
+  TC-11 [R9] Theo dõi hàm so sánh mã băm khi đăng nhập -> Đăng nhập gọi hmac.compare_digest
+        on the page: not tried on the page
+  TC-12 [R10] Đăng nhập đúng và sai, thu toàn bộ log -> Log không chứa mật khẩu
+        on the page: not tried on the page
+test file: runs/eval-20261230-185936-01-lockout-shared/workspace/sample-auth-api/tests/test_login.py
+  [you] approve the spec and test cases: y
+  [harness] locked sample-auth-api/tests/test_login.py
+  -> done (20628 token, 38.8s)
+
+FINISHED: stopped paused: paused by the user | total 73583/400000 tokens
+
+=== 01-lockout: single
+  [harness] running from step 5: Orchestrator
+
+== Step 5: Orchestrator
+  -> done (0 token, 0.4s)
+
+== Step 6: Write code
+  [code] started: Đăng nhập bằng email và mật khẩu, khoá tài khoản sau 5 lần nhập sai.
+  [code] model claude-sonnet-5-6/medium: +6203 tokens, total 79786
+  [code] repo.list .
+  [code] repo.read_file sample-auth-api/app/auth.py
+  [code] repo.read_file sample-auth-api/app/main.py
+  [code] repo.read_file sample-auth-api/tests/test_login.py
+  [code] repo.read_file sample-web/index.html
+  [code] repo.read_file sample-web/login.js
+  [code] model claude-sonnet-5-6/medium: +13971 tokens, total 93757
+  [code] repo.write_file sample-auth-api/app/auth.py
+  [code] repo.write_file sample-auth-api/app/main.py
+  [code] repo.write_file sample-web/login.js
+  [code] done
+  [harness] pytest: 14 passed, 0 failed (exit 0)
+  [harness] playwright.run_tests after
+  [harness] browser, after the change: 7/7 passed
+  -> done (20174 token, 38.9s)
+
+FINISHED: stopped paused: paused by the user | total 93757/400000 tokens
+--> hidden tests 4/6, 93757 tokens, done
+
+=== 01-lockout: orchestrator
+  [harness] running from step 5: Orchestrator
+
+== Step 5: Orchestrator
+  [orch] model claude-sonnet-5-6/medium: +8945 tokens, total 82528
+  [orch] plan accepted: 2 workers, no shared file
+  [orch] assigned code:auth-api: writes sample-auth-api/app/
+  [orch] assigned code:web: writes sample-web/index.html, sample-web/login.js
+  -> done (8945 token, 16.3s)
+
+== Step 6: Write code
+  [code:auth-api] started: Sửa POST /login trong sample-auth-api/app/. Giữ quy ước: nghiệp vụ ở auth.py, main.py chỉ xử lý HTTP; thời gian đọc qua clock truyền vào create_app(clock=...); thông báo là hằng số ở đầu file.
+1) Đăng nhập đúng: 200, message "Đăng nhập thành công", đặt số lần sai về 0.
+2) Sai mật khẩu, email lạ và tài khoản đang khoá (kể cả mật khẩu đúng) trả phản hồi giống hệt nhau: 401, "Email hoặc mật khẩu không đúng", cùng cấu trúc body. Bỏ hẳn mã 423 và các thông báo "bị khoá".
+3) 5 lần sai liên tiếp thì khoá 15 phút. Khi đã đủ 15 phút (>= 900 giây kể từ lúc khoá) thì tự mở và đặt bộ đếm về 0. Thử trong lúc đang khoá không kéo dài thời gian khoá. Email lạ không bị đếm hay khoá.
+4) Kiểm tra đầu vào: email trống hoặc sai định dạng, mật khẩu trống, thiếu thân yêu cầu hay thiếu trường đều trả 400 với {"message": "Email hoặc mật khẩu không hợp lệ"}. Không trả lại dữ liệu đã gửi (không dùng phản hồi 422 mặc định của FastAPI), và không tính vào số lần sai. Không thêm phụ thuộc mới.
+5) Chỉ nhận thông tin đăng nhập trong thân POST, không đọc từ URL.
+6) Chỉ lưu mã băm mật khẩu, so sánh bằng hmac.compare_digest, không ghi mật khẩu vào log.
+Tài khoản demo an@example.com / Demo-pass-1 phải đăng nhập được. sample-auth-api/tests/test_login.py nằm ngoài phạm vi ghi: không sửa; nếu test cũ mâu thuẫn với các yêu cầu trên thì làm theo yêu cầu và báo lại.
+  [code:web] started: Thêm kiểm tra đầu vào ở trang đăng nhập (sample-web/index.html, login.js). Trước khi gọi API, nếu email trống hoặc sai định dạng, hoặc mật khẩu trống, thì không gửi yêu cầu và hiện lỗi "Email hoặc mật khẩu không hợp lệ" (kiểu lỗi) ở đúng vùng thông báo hiện có. Bảo đảm thuộc tính kiểm tra của trình duyệt trên form không làm thông báo này bị bỏ qua. Giữ nguyên hành vi còn lại: gửi email và mật khẩu chỉ trong thân JSON của POST /login, không đưa vào URL (kể cả khi form submit mặc định); hiện body.message từ server; kiểu thành công hay lỗi theo response.ok; không ghi mật khẩu ra console. API trả 200 "Đăng nhập thành công", 401 "Email hoặc mật khẩu không đúng" và 400 khi đầu vào không hợp lệ.
+  [code:auth-api] model claude-sonnet-5-6/medium: +6805 tokens, total 89333
+  [code:auth-api] repo.read_file sample-auth-api/app/auth.py
+  [code:auth-api] repo.read_file sample-auth-api/app/main.py
+  [code:auth-api] repo.read_file sample-auth-api/tests/test_login.py
+  [code:auth-api] repo.list sample-auth-api
+  [code:web] model claude-sonnet-5-6/medium: +6352 tokens, total 95685
+  [code:web] repo.read_file sample-web/index.html
+  [code:web] repo.read_file sample-web/login.js
+  [code:web] model claude-sonnet-5-6/medium: +7829 tokens, total 103514
+  [code:web] repo.read_file sample-auth-api/tests/test_login.py
+  [code:web] model claude-sonnet-5-6/medium: +11121 tokens, total 114635
+  [code:web] repo.write_file sample-web/index.html
+  [code:web] repo.write_file sample-web/login.js
+  [code:web] done
+  [code:auth-api] model claude-sonnet-5-6/medium: +13244 tokens, total 127879
+  [code:auth-api] repo.write_file sample-auth-api/app/auth.py
+  [code:auth-api] repo.write_file sample-auth-api/app/main.py
+  [code:auth-api] model claude-sonnet-5-6/medium: +12736 tokens, total 140615
+  [code:auth-api] done
+  [harness] pytest: 14 passed, 0 failed (exit 0)
+  [harness] playwright.run_tests after
+  [harness] browser, after the change: 7/7 passed
+  -> done (58087 token, 48.3s)
+
+FINISHED: stopped paused: paused by the user | total 140615/400000 tokens
+--> hidden tests 4/6, 140615 tokens, done
+
+=== 01-lockout: oneshot
+  [oneshot] model claude-sonnet-5-6/medium: +6251 tokens, total 6251
+--> hidden tests 4/6, 6251 tokens, done
+
+=== 02-email-case: shared steps 0-4
+  [harness] running from step 0: Settings
+
+== Step 0: Settings
+  [harness] copied sample-auth-api, sample-web to runs/eval-20261230-185936-02-email-case-shared/workspace/
+  -> done (0 token, 0.9s)
+
+== Step 1: Analyze repos
+  [harness] loaded skill analyze-repo
+  [repo:sample-auth-api] model claude-sonnet-5-6/low: +2392 tokens, total 2392
+  [repo:sample-auth-api] repo.list sample-auth-api
+  [repo:sample-auth-api] model claude-sonnet-5-6/low: +2826 tokens, total 5218
+  [repo:sample-auth-api] repo.read_file sample-auth-api/app/__init__.py
+  [repo:sample-auth-api] repo.read_file sample-auth-api/app/auth.py
+  [repo:sample-auth-api] repo.read_file sample-auth-api/app/main.py
+  [repo:sample-auth-api] repo.read_file sample-auth-api/docs/coding.md
+  [repo:sample-auth-api] repo.read_file sample-auth-api/docs/security.md
+  [repo:sample-auth-api] repo.read_file sample-auth-api/pytest.ini
+  [repo:sample-auth-api] repo.read_file sample-auth-api/requirements.txt
+  [repo:sample-auth-api] model claude-sonnet-5-6/low: +7096 tokens, total 12314
+  [repo:sample-web] model claude-sonnet-5-6/low: +2383 tokens, total 14697
+  [repo:sample-web] repo.list sample-web
+  [repo:sample-web] model claude-sonnet-5-6/low: +2610 tokens, total 17307
+  [repo:sample-web] repo.read_file sample-web/README.md
+  [repo:sample-web] repo.read_file sample-web/package.json
+  [repo:sample-web] repo.read_file sample-web/login.js
+  [repo:sample-web] repo.read_file sample-web/index.html
+  [repo:sample-web] model claude-sonnet-5-6/low: +5460 tokens, total 22767
+  -> done (22767 token, 37.9s)
+
+== Step 2: Requirement
+  [harness] requirement: Email gõ chữ hoa hay thừa khoảng trắng vẫn đăng nhập được, đăng nhập xong trang chào đúng email.
+  [harness] complexity: medium (6/9)
+  [harness] suggested model/effort (not applied): repo=claude-haiku-5-5/low, spec=claude-sonnet-5-6/medium, tc=claude-sonnet-5-6/medium, orch=claude-sonnet-5-6/medium, code=claude-sonnet-5-6/medium, rev=claude-sonnet-5-6/high
+  -> done (0 token, 0.4s)
+
+== Step 3: Spec
+  [harness] loaded skill write-spec
+  [spec] model claude-sonnet-5-6/medium: +5462 tokens, total 28229
+  [RAG] search "chuẩn hoá email chữ hoa khoảng trắng": overview.md:4, overview.md:37
+  [spec] docs.search chuẩn hoá email chữ hoa khoảng trắng
+  [RAG] search "thông báo đăng nhập thành công lời chào": overview.md:37, overview.md:4
+  [spec] docs.search thông báo đăng nhập thành công lời chào
+  [RAG] search "thông báo đăng nhập thất bại": sample-auth-api/docs/security.md:11, overview.md:4, overview.md:37
+  [spec] docs.search thông báo đăng nhập thất bại
+  [RAG] search "khoá tài khoản sai mật khẩu": overview.md:4
+  [spec] docs.search khoá tài khoản sai mật khẩu
+  [RAG] search "quy ước test pytest": overview.md:4, sample-auth-api/docs/coding.md:11, sample-auth-api/docs/coding.md:5
+  [spec] docs.search quy ước test pytest
+  [spec] model claude-sonnet-5-6/medium: +20053 tokens, total 48282
+  [you] answer R6: Đăng nhập đúng thì trang hiện 'Xin chào an@example.com' (email viết thường, bỏ khoảng trắng đầu cuối). API giữ thông báo cũ và trả thêm trường email đã chuẩn hoá, chỉ khi đăng nhập đúng. Mật khẩu vẫn phải đúng từng ký tự. Gõ email kiểu nào cũng tính chung số lần sai của một tài khoản. (Nếu ghi chú này không nói tới điều đang hỏi: Email đã lưu của tài khoản: an@example.com)
+  [you] answer R7: Đăng nhập đúng thì trang hiện 'Xin chào an@example.com' (email viết thường, bỏ khoảng trắng đầu cuối). API giữ thông báo cũ và trả thêm trường email đã chuẩn hoá, chỉ khi đăng nhập đúng. Mật khẩu vẫn phải đúng từng ký tự. Gõ email kiểu nào cũng tính chung số lần sai của một tài khoản. (Nếu ghi chú này không nói tới điều đang hỏi: Chỉ khoảng trắng ở đầu và cuối email)
+  [you] answer R8: Đăng nhập đúng thì trang hiện 'Xin chào an@example.com' (email viết thường, bỏ khoảng trắng đầu cuối). API giữ thông báo cũ và trả thêm trường email đã chuẩn hoá, chỉ khi đăng nhập đúng. Mật khẩu vẫn phải đúng từng ký tự. Gõ email kiểu nào cũng tính chung số lần sai của một tài khoản. (Nếu ghi chú này không nói tới điều đang hỏi: Giữ trang hiện tại; API đưa email vào message, không sửa sample-web)
+  -> done (25515 token, 15.8s)
+
+== Step 4: Test cases
+  [harness] loaded skill write-test-cases
+  [tc] model claude-sonnet-5-6/medium: +3648 tokens, total 51930
+  [tc] repo.list .
+  [tc] model claude-sonnet-5-6/medium: +4115 tokens, total 56045
+  [tc] repo.read_file sample-auth-api/app/auth.py
+  [tc] repo.read_file sample-auth-api/app/main.py
+  [tc] repo.read_file sample-auth-api/docs/security.md
+  [tc] repo.read_file sample-auth-api/docs/coding.md
+  [tc] repo.read_file sample-auth-api/pytest.ini
+  [tc] repo.read_file sample-web/login.js
+  [tc] repo.read_file sample-web/index.html
+  [tc] model claude-sonnet-5-6/medium: +12296 tokens, total 68341
+  [harness] repo.write_file sample-auth-api/tests/test_login.py
+  [harness] spec:
+R1: Người dùng vẫn đăng nhập được khi email gõ có chữ hoa hoặc thừa khoảng trắng, với mật khẩu đúng.
+R2: Đăng nhập xong, trang chào hiển thị đúng email.
+R3: Thông báo đăng nhập thất bại không cho biết email có tồn tại hay không; email lạ và mật khẩu sai dùng chung một thông báo. [sample-auth-api/docs/security.md:12]
+R4: Phần xử lý nghiệp vụ đặt trong app/auth.py; app/main.py chỉ nhận và trả HTTP. [sample-auth-api/docs/coding.md:5]
+R5: Chuỗi thông báo cho người dùng được khai báo thành hằng số ở đầu file. [sample-auth-api/docs/coding.md:7]
+R6: Trang chào hiển thị email ở dạng nào, ví dụ khi người dùng gõ "  AN@Example.com "? Answer: Đăng nhập đúng thì trang hiện 'Xin chào an@example.com' (email viết thường, bỏ khoảng trắng đầu cuối). API giữ thông báo cũ và trả thêm trường email đã chuẩn hoá, chỉ khi đăng nhập đúng. Mật khẩu vẫn phải đúng từng ký tự. Gõ email kiểu nào cũng tính chung số lần sai của một tài khoản. (Nếu ghi chú này không nói tới điều đang hỏi: Email đã lưu của tài khoản: an@example.com)
+R7: "Thừa khoảng trắng" gồm những vị trí nào? Answer: Đăng nhập đúng thì trang hiện 'Xin chào an@example.com' (email viết thường, bỏ khoảng trắng đầu cuối). API giữ thông báo cũ và trả thêm trường email đã chuẩn hoá, chỉ khi đăng nhập đúng. Mật khẩu vẫn phải đúng từng ký tự. Gõ email kiểu nào cũng tính chung số lần sai của một tài khoản. (Nếu ghi chú này không nói tới điều đang hỏi: Chỉ khoảng trắng ở đầu và cuối email)
+R8: Trang chào là gì và nhận email bằng cách nào? Hiện sample-web hiển thị nguyên message do API trả về. Answer: Đăng nhập đúng thì trang hiện 'Xin chào an@example.com' (email viết thường, bỏ khoảng trắng đầu cuối). API giữ thông báo cũ và trả thêm trường email đã chuẩn hoá, chỉ khi đăng nhập đúng. Mật khẩu vẫn phải đúng từng ký tự. Gõ email kiểu nào cũng tính chung số lần sai của một tài khoản. (Nếu ghi chú này không nói tới điều đang hỏi: Giữ trang hiện tại; API đưa email vào message, không sửa sample-web)
+test cases:
+  TC-01 [R1] Đăng nhập bằng email viết hoa AN@EXAMPLE.COM, mật khẩu đúng. -> HTTP 200, email trả về là an@example.com; trang hiện lời chào.
+        on the page: AN@EXAMPLE.COM / Demo-pass-1 x1 => "Xin chào an@example.com"
+  TC-02 [R1] Đăng nhập bằng email thừa khoảng trắng ở đầu và cuối, mật khẩu đúng. -> HTTP 200, email trả về đã bỏ khoảng trắng; trang hiện lời chào.
+        on the page:    an@example.com    / Demo-pass-1 x1 => "Xin chào an@example.com"
+  TC-03 [R2] Đăng nhập bằng đúng email đã lưu và mật khẩu đúng. -> API trả email an@example.com; trang chào hiện đúng email.
+        on the page: an@example.com / Demo-pass-1 x1 => "Xin chào an@example.com"
+  TC-04 [R6] Người dùng gõ "  AN@Example.com " với mật khẩu đúng. -> Email hiển thị ở dạng viết thường, bỏ khoảng trắng đầu cuối.
+        on the page:   AN@Example.com  / Demo-pass-1 x1 => "Xin chào an@example.com"
+  TC-05 [R6] Email đúng nhưng mật khẩu khác chữ hoa/thường hoặc thừa khoảng trắng. -> HTTP 401, thông báo chung; mật khẩu không được chuẩn hoá.
+        on the page: an@example.com / demo-pass-1 x1 => "Email hoặc mật khẩu không đúng"
+  TC-06 [R6] Nhập sai mật khẩu 5 lần, mỗi lần gõ email một kiểu khác nhau. -> Cộng chung số lần sai: lần 1-4 trả 401, lần 5 trả 423 và khoá tài khoản.
+        on the page: an@example.com / sai x2; AN@EXAMPLE.COM / sai x2;   An@Example.com  / sai x1 => "Tài khoản đã bị khoá"
+  TC-07 [R7] Email có khoảng trắng ở giữa ("an @example.com"), mật khẩu đúng. -> Chỉ bỏ khoảng trắng đầu cuối, nên đăng nhập thất bại với HTTP 401.
+        on the page: an @example.com / Demo-pass-1 x1 => "Email hoặc mật khẩu không đúng"
+  TC-08 [R8] Gọi POST /login một lần đúng và một lần sai mật khẩu, kiểm tra thân phản hồi. -> Đăng nhập đúng: giữ message "Đăng nhập thành công" và thêm trường email đã chuẩn hoá. Đăng nhập sai: không có trường email.
+        on the page: not tried on the page
+  TC-09 [R3] So sánh phản hồi của email lạ với phản hồi của email đúng nhưng sai mật khẩu. -> Cùng HTTP 401 và cùng thân phản hồi "Email hoặc mật khẩu không đúng".
+        on the page: la@example.com / Demo-pass-1 x1 => "Email hoặc mật khẩu không đúng"
+  TC-10 [R4] Gọi thẳng AuthService với email chưa chuẩn hoá và kiểm tra mã trong app/main.py. -> AuthService tự chuẩn hoá email; main.py không chứa xử lý chuẩn hoá.
+        on the page: not tried on the page
+  TC-11 [R5] Rà các chuỗi tiếng Việt trong app/auth.py và app/main.py, không tính docstring. -> Mọi chuỗi thông báo chỉ nằm trong khai báo hằng số ở cấp module, trước hàm và lớp đầu tiên.
+        on the page: not tried on the page
+test file: runs/eval-20261230-185936-02-email-case-shared/workspace/sample-auth-api/tests/test_login.py
+  [you] approve the spec and test cases: y
+  [harness] locked sample-auth-api/tests/test_login.py
+  -> done (20059 token, 39.1s)
+
+FINISHED: stopped paused: paused by the user | total 68341/400000 tokens
+
+=== 02-email-case: single
+  [harness] running from step 5: Orchestrator
+
+== Step 5: Orchestrator
+  -> done (0 token, 0.4s)
+
+== Step 6: Write code
+  [code] started: Email gõ chữ hoa hay thừa khoảng trắng vẫn đăng nhập được, đăng nhập xong trang chào đúng email.
+  [code] model claude-sonnet-5-6/medium: +6455 tokens, total 74796
+  [code] repo.read_file sample-auth-api/app/auth.py
+  [code] repo.read_file sample-auth-api/app/main.py
+  [code] repo.read_file sample-auth-api/tests/test_login.py
+  [code] repo.read_file sample-web/login.js
+  [code] repo.read_file sample-web/index.html
+  [code] model claude-sonnet-5-6/medium: +13123 tokens, total 87919
+  [code] repo.write_file sample-auth-api/app/auth.py
+  [code] repo.write_file sample-auth-api/app/main.py
+  [code] repo.write_file sample-web/login.js
+  [code] done
+  [harness] pytest: 14 passed, 0 failed (exit 0)
+  [harness] playwright.run_tests after
+  [harness] browser, after the change: 8/8 passed
+  -> done (19578 token, 31.9s)
+
+FINISHED: stopped paused: paused by the user | total 87919/400000 tokens
+--> hidden tests 10/10, 87919 tokens, done
+
+=== 02-email-case: orchestrator
+  [harness] running from step 5: Orchestrator
+
+== Step 5: Orchestrator
+  [orch] model claude-sonnet-5-6/medium: +8611 tokens, total 76952
+  [orch] plan accepted: 2 workers, no shared file
+  [orch] assigned code:auth-api: writes sample-auth-api/app/auth.py, sample-auth-api/app/main.py
+  [orch] assigned code:web: writes sample-web/login.js
+  -> done (8611 token, 12.6s)
+
+== Step 6: Write code
+  [code:auth-api] started: Cho phép đăng nhập khi email gõ chữ hoa hoặc thừa khoảng trắng, và trả email đã chuẩn hoá khi đăng nhập đúng.
+- Trong app/auth.py (nghiệp vụ, AuthService): chuẩn hoá email bằng cách bỏ khoảng trắng ở đầu và cuối rồi đổi thành chữ thường. Áp dụng khi thêm người dùng và khi đăng nhập, trước mọi bước tra cứu và đếm số lần sai, để mọi kiểu gõ tính chung cho một tài khoản (khoá sau 5 lần như hiện tại). Giữ nguyên khoảng trắng ở giữa email.
+- Không chuẩn hoá mật khẩu: phải đúng từng ký tự.
+- POST /login: khi đăng nhập đúng, giữ nguyên message cũ và thêm trường `email` chứa email đã chuẩn hoá. Khi thất bại hoặc bị khoá, không có trường `email`. Giữ nguyên mã trạng thái và các thông báo cũ. Email lạ và mật khẩu sai dùng chung một thông báo, có phản hồi giống hệt nhau.
+- Trang web sẽ đọc đúng tên trường `email` trong thân JSON.
+- app/main.py chỉ nhận và trả HTTP; việc chuẩn hoá nằm trong app/auth.py. Chuỗi thông báo cho người dùng khai báo thành hằng số ở đầu file.
+- Không sửa tests/. Kiểm tra các test hiện có trong tests/test_login.py vẫn phù hợp với thay đổi.
+  [code:web] started: Sau khi đăng nhập đúng, trang hiện `Xin chào <email>`, ví dụ `Xin chào an@example.com`.
+- API POST /login (được sửa song song) giữ message cũ và, chỉ khi đăng nhập đúng, trả thêm trường JSON `email` là email đã chuẩn hoá (chữ thường, bỏ khoảng trắng đầu cuối).
+- Trong login.js: khi `response.ok`, hiển thị 'Xin chào ' + body.email. Lấy email từ phản hồi, không lấy từ ô nhập. Khi thất bại, vẫn hiển thị nguyên `body.message`. Giữ nguyên cách báo lỗi kết nối và kiểu hiển thị thành công/lỗi.
+- Vẫn gửi email và mật khẩu đúng như người dùng nhập; việc chuẩn hoá do API làm.
+- Chuỗi thông báo mới khai báo thành hằng số ở đầu file.
+  [code:web] model claude-sonnet-5-6/medium: +6567 tokens, total 83519
+  [code:web] repo.read_file sample-web/login.js
+  [code:auth-api] model claude-sonnet-5-6/medium: +6878 tokens, total 90397
+  [code:auth-api] repo.read_file sample-auth-api/app/auth.py
+  [code:auth-api] repo.read_file sample-auth-api/app/main.py
+  [code:auth-api] repo.read_file sample-auth-api/tests/test_login.py
+  [code:web] model claude-sonnet-5-6/medium: +7549 tokens, total 97946
+  [code:web] repo.write_file sample-web/login.js
+  [code:web] done
+  [code:auth-api] model claude-sonnet-5-6/medium: +11744 tokens, total 109690
+  [code:auth-api] repo.write_file sample-auth-api/app/auth.py
+  [code:auth-api] repo.write_file sample-auth-api/app/main.py
+  [code:auth-api] model claude-sonnet-5-6/medium: +11985 tokens, total 121675
+  [code:auth-api] done
+  [harness] pytest: 14 passed, 0 failed (exit 0)
+  [harness] playwright.run_tests after
+  [harness] browser, after the change: 8/8 passed
+  -> done (44723 token, 33.3s)
+
+FINISHED: stopped paused: paused by the user | total 121675/400000 tokens
+--> hidden tests 10/10, 121675 tokens, done
+
+=== 02-email-case: oneshot
+  [oneshot] model claude-sonnet-5-6/medium: +6501 tokens, total 6501
+--> hidden tests 10/10, 6501 tokens, done
+
+single: 1/2 correct, 181676 tokens
+orchestrator: 1/2 correct, 262290 tokens
+oneshot: 1/2 correct, 12752 tokens
+results: D:\century-project\mock-project\evidence\07-eval\results.csv

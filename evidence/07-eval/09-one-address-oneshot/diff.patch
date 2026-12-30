@@ -1,0 +1,122 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..2d34431 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,14 +1,19 @@
+-"""Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
++"""Đăng nhập, khoá tài khoản và chặn IP. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
++import threading
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++IP_MAX_FAILED = 10
++IP_WINDOW_SECONDS = 10 * 60
++IP_BLOCK_SECONDS = 10 * 60
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+ STILL_LOCKED = "Tài khoản đang bị khoá"
++IP_BLOCKED = "Quá nhiều lần thử từ địa chỉ này"
+ 
+ 
+ def hash_password(password):
+@@ -27,22 +32,41 @@ class AuthService:
+     def __init__(self, clock=time.time):
+         self.clock = clock
+         self.users = {}
++        self.ip_failures = {}  # IP -> thời điểm các lần sai còn trong cửa sổ
++        self.ip_blocked_until = {}
++        # Các yêu cầu chạy song song không được vượt qua giới hạn số lần sai.
++        self.lock = threading.Lock()
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
+         self.users[email] = User(email, hash_password(password))
+ 
+-    def login(self, email, password):
++    def login(self, email, password, ip):
+         """Trả về (mã HTTP, thông báo)."""
+-        user = self.users.get(email)
+-        if user is None:
++        with self.lock:
++            now = self.clock()
++            if now < self.ip_blocked_until.get(ip, 0):
++                return 429, IP_BLOCKED
++            user = self.users.get(email)
++            if user is None:
++                self._record_ip_failure(ip, now)
++                return 401, INVALID
++            # Tài khoản đang khoá: không kiểm tra mật khẩu nên không tính là lần sai.
++            if user.locked_at is not None:
++                return 423, STILL_LOCKED
++            if hmac.compare_digest(user.password_hash, hash_password(password)):
++                return 200, OK
++            self._record_ip_failure(ip, now)
++            user.failed += 1
++            if user.failed >= MAX_FAILED:
++                user.locked_at = now
++                return 423, LOCKED
+             return 401, INVALID
+-        if user.locked_at is not None:
+-            return 423, STILL_LOCKED
+-        if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
+-        user.failed += 1
+-        if user.failed >= MAX_FAILED:
+-            user.locked_at = self.clock()
+-            return 423, LOCKED
+-        return 401, INVALID
++
++    def _record_ip_failure(self, ip, now):
++        recent = [t for t in self.ip_failures.get(ip, []) if now - t < IP_WINDOW_SECONDS]
++        recent.append(now)
++        if len(recent) >= IP_MAX_FAILED:
++            self.ip_blocked_until[ip] = now + IP_BLOCK_SECONDS
++            recent = []
++        self.ip_failures[ip] = recent
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..2246c87 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -1,7 +1,10 @@
+-"""API đăng nhập: POST /login."""
++"""API đăng nhập: POST /login.
++
++Chạy uvicorn với --no-proxy-headers để IP là của kết nối thật, không lấy từ X-Forwarded-For.
++"""
+ import time
+ 
+-from fastapi import FastAPI
++from fastapi import FastAPI, Request
+ from fastapi.middleware.cors import CORSMiddleware
+ from fastapi.responses import JSONResponse
+ from pydantic import BaseModel
+@@ -23,8 +26,8 @@ def create_app(clock=time.time):
+     app.state.auth = auth
+ 
+     @app.post("/login")
+-    def login(body: Credentials):
+-        status, message = auth.login(body.email, body.password)
++    def login(body: Credentials, request: Request):
++        status, message = auth.login(body.email, body.password, request.client.host)
+         return JSONResponse({"message": message}, status_code=status)
+ 
+     return app
+diff --git a/sample-web/README.md b/sample-web/README.md
+index 31a338d..fee23f1 100644
+--- a/sample-web/README.md
++++ b/sample-web/README.md
+@@ -4,7 +4,9 @@ Trang đăng nhập tĩnh. `login.js` gọi `POST /login` của sample-auth-api.
+ 
+ Chạy API (trong `sample-auth-api/`):
+ 
+-    python -m uvicorn app.main:app --port 8000
++    python -m uvicorn app.main:app --port 8000 --no-proxy-headers
++
++Phải có `--no-proxy-headers`: mặc định uvicorn tin header `X-Forwarded-For` của kết nối từ 127.0.0.1, khiến việc chặn theo IP bị vượt qua.
+ 
+ Chạy trang (trong thư mục này):
+ 

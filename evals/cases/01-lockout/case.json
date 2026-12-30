@@ -1,0 +1,4 @@
+{
+  "request": "Đăng nhập bằng email và mật khẩu, khoá tài khoản sau 5 lần nhập sai.",
+  "notes": "Khoá 15 phút rồi tự mở. Đăng nhập đúng thì số lần sai về 0. Email lạ không bị khoá."
+}

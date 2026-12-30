@@ -1,0 +1,8 @@
+[
+  {"id": "UI-01",
+   "steps": [{"action": "login", "email": "  AN@Example.com ", "password": "Demo-pass-1", "times": 1}],
+   "message": "Xin chào an@example.com"},
+  {"id": "UI-02",
+   "steps": [{"action": "login", "email": "an@example.com", "password": "sai-mat-khau", "times": 1}],
+   "message": "Email hoặc mật khẩu không đúng"}
+]

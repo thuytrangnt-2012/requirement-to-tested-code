@@ -1,0 +1,46 @@
+[
+ {
+  "id": "UI-01",
+  "steps": [
+   {
+    "action": "login",
+    "email": "la@example.com",
+    "password": "sai-mat-khau",
+    "times": 10
+   },
+   {
+    "action": "login",
+    "email": "an@example.com",
+    "password": "Demo-pass-1",
+    "times": 1
+   }
+  ],
+  "message": "",
+  "contains": [
+   "Quá nhiều lần thử từ địa chỉ này"
+  ],
+  "excludes": []
+ },
+ {
+  "id": "UI-02",
+  "steps": [
+   {
+    "action": "login",
+    "email": "la@example.com",
+    "password": "sai-mat-khau",
+    "times": 3
+   },
+   {
+    "action": "login",
+    "email": "an@example.com",
+    "password": "Demo-pass-1",
+    "times": 1
+   }
+  ],
+  "message": "",
+  "contains": [
+   "Đăng nhập thành công"
+  ],
+  "excludes": []
+ }
+]

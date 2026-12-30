@@ -1,0 +1,59 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..8cb56f8 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,10 +1,13 @@
+ """Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
++import threading
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++# Thời gian khoá (giây) của lần 1, lần 2, từ lần 3 trở đi.
++LOCK_SECONDS = (15 * 60, 30 * 60, 60 * 60)
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+@@ -20,6 +23,7 @@ class User:
+     email: str
+     password_hash: str
+     failed: int = 0
++    lock_count: int = 0
+     locked_at: float | None = None
+ 
+ 
+@@ -27,6 +31,7 @@ class AuthService:
+     def __init__(self, clock=time.time):
+         self.clock = clock
+         self.users = {}
++        self._mutex = threading.Lock()
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
+@@ -37,12 +42,23 @@ class AuthService:
+         user = self.users.get(email)
+         if user is None:
+             return 401, INVALID
++        with self._mutex:
++            return self._check(user, password)
++
++    def _check(self, user, password):
+         if user.locked_at is not None:
+-            return 423, STILL_LOCKED
++            duration = LOCK_SECONDS[min(user.lock_count, len(LOCK_SECONDS)) - 1]
++            if self.clock() - user.locked_at < duration:
++                return 423, STILL_LOCKED
++            user.locked_at = None
++            user.failed = 0
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
++            user.failed = 0
++            user.lock_count = 0
+             return 200, OK
+         user.failed += 1
+         if user.failed >= MAX_FAILED:
++            user.lock_count += 1
+             user.locked_at = self.clock()
+             return 423, LOCKED
+         return 401, INVALID

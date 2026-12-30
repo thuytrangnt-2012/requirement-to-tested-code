@@ -1,0 +1,11 @@
+{
+ "passed": [
+  "test_the_fifth_wrong_password_locks_the_account",
+  "test_still_locked_after_14_minutes_and_open_after_16",
+  "test_a_right_password_sets_the_count_back_to_zero",
+  "test_after_unlocking_the_count_starts_again",
+  "test_an_unknown_email_is_never_locked",
+  "UI-01"
+ ],
+ "failed": []
+}

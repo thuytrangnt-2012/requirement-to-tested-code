@@ -1,0 +1,186 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..85fa8c9 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -5,6 +5,7 @@ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++LOCK_SECONDS = 15 * 60
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+@@ -38,8 +39,12 @@ class AuthService:
+         if user is None:
+             return 401, INVALID
+         if user.locked_at is not None:
+-            return 423, STILL_LOCKED
++            if self.clock() - user.locked_at < LOCK_SECONDS:
++                return 423, STILL_LOCKED
++            user.locked_at = None
++            user.failed = 0
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
++            user.failed = 0
+             return 200, OK
+         user.failed += 1
+         if user.failed >= MAX_FAILED:
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..b8f47ae
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,154 @@
++import hashlib
++import hmac
++import logging
++
++import pytest
++from fastapi.testclient import TestClient
++
++from app.main import create_app
++
++EMAIL = "an@example.com"
++PASSWORD = "Demo-pass-1"
++WRONG = "sai-mat-khau"
++UNKNOWN = "la@example.com"
++OK = "Đăng nhập thành công"
++INVALID = "Email hoặc mật khẩu không đúng"
++LOCKED = "Tài khoản đã bị khoá"
++STILL_LOCKED = "Tài khoản đang bị khoá"
++
++
++class Clock:
++    def __init__(self):
++        self.now = 1_000_000.0
++
++    def __call__(self):
++        return self.now
++
++    def advance(self, minutes):
++        self.now += minutes * 60
++
++
++@pytest.fixture
++def clock():
++    return Clock()
++
++
++@pytest.fixture
++def app(clock):
++    return create_app(clock=clock)
++
++
++@pytest.fixture
++def client(app):
++    return TestClient(app)
++
++
++def login(client, password=PASSWORD, email=EMAIL):
++    return client.post("/login", json={"email": email, "password": password})
++
++
++def check(response, status, message):
++    assert response.status_code == status
++    assert response.json() == {"message": message}
++
++
++def fail(client, times):
++    for _ in range(times):
++        check(login(client, WRONG), 401, INVALID)
++
++
++def lock(client):
++    fail(client, 4)
++    check(login(client, WRONG), 423, LOCKED)
++
++
++def test_tc01_dang_nhap_dung(client):
++    check(login(client), 200, OK)
++
++
++def test_tc02_email_la_giong_sai_mat_khau(client):
++    check(login(client, WRONG, UNKNOWN), 401, INVALID)
++    check(login(client, WRONG), 401, INVALID)
++
++
++def test_tc03_sai_5_lan_bi_khoa(client):
++    lock(client)
++    check(login(client), 423, STILL_LOCKED)
++
++
++def test_tc04_email_la_khong_bi_khoa(client):
++    for _ in range(6):
++        check(login(client, WRONG, UNKNOWN), 401, INVALID)
++
++
++def test_tc05_dang_nhap_dung_dat_lai_bo_dem(client):
++    fail(client, 4)
++    check(login(client), 200, OK)
++    fail(client, 4)
++    check(login(client), 200, OK)
++
++
++def test_tc06_14_phut_van_khoa(client, clock):
++    lock(client)
++    clock.advance(14)
++    check(login(client), 423, STILL_LOCKED)
++
++
++def test_tc07_sau_16_phut_tu_mo(client, clock):
++    lock(client)
++    clock.advance(16)
++    check(login(client, WRONG), 401, INVALID)
++    check(login(client), 200, OK)
++
++
++def test_tc08_thu_khi_khoa_khong_gia_han(client, clock):
++    lock(client)
++    clock.advance(10)
++    check(login(client, WRONG), 423, STILL_LOCKED)
++    clock.advance(6)
++    check(login(client), 200, OK)
++
++
++def test_tc09_khong_nhan_thong_tin_qua_url(client):
++    params = {"email": EMAIL, "password": PASSWORD}
++    assert client.get("/login", params=params).status_code == 405
++    assert client.post("/login", params=params).status_code == 422
++
++
++def test_tc10_bao_ve_mat_khau(app, client, monkeypatch, caplog, capsys):
++    caplog.set_level(logging.DEBUG)
++    calls = []
++    original = hmac.compare_digest
++
++    def spy(a, b):
++        calls.append(1)
++        return original(a, b)
++
++    monkeypatch.setattr(hmac, "compare_digest", spy)
++    check(login(client), 200, OK)
++    check(login(client, WRONG), 401, INVALID)
++    assert calls
++    assert PASSWORD not in repr(app.state.auth.users)
++    out = capsys.readouterr()
++    text = caplog.text + out.out + out.err
++    assert PASSWORD not in text
++    assert WRONG not in text
++
++
++def test_tc11_cors(client):
++    def preflight(origin):
++        return client.options(
++            "/login",
++            headers={"Origin": origin, "Access-Control-Request-Method": "POST"},
++        )
++
++    for origin in ("http://127.0.0.1:5500", "http://localhost:5500"):
++        assert preflight(origin).headers["access-control-allow-origin"] == origin
++    assert "access-control-allow-origin" not in preflight("http://evil.example").headers
++
++
++def test_tc12_giu_sha256_va_du_lieu_trong_bo_nho(app, client, clock):
++    expected = hashlib.sha256(PASSWORD.encode("utf-8")).hexdigest()
++    assert app.state.auth.users[EMAIL].password_hash == expected
++    lock(client)
++    check(login(TestClient(create_app(clock=clock))), 200, OK)

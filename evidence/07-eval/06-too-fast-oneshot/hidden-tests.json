@@ -1,0 +1,12 @@
+{
+ "passed": [
+  "test_the_fourth_try_within_a_minute_is_told_to_wait",
+  "test_right_passwords_count_too",
+  "test_the_window_slides",
+  "test_each_email_has_its_own_limit_also_unknown_ones",
+  "test_refused_tries_do_not_lead_to_a_lock",
+  "UI-01",
+  "UI-02"
+ ],
+ "failed": []
+}

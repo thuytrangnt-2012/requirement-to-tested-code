@@ -1,0 +1,4 @@
+{
+  "request": "Cho người dùng đổi mật khẩu: POST /change-password nhận email, old_password, new_password. Mật khẩu mới phải có ít nhất 8 ký tự, có cả chữ cái và chữ số, và khác mật khẩu cũ, không đạt thì trả 400. Đổi được thì trả 200 'Đổi mật khẩu thành công' và mật khẩu cũ hết dùng được. Mật khẩu cũ sai hoặc email lạ trả 401 'Email hoặc mật khẩu không đúng', và lần sai đó tính chung với số lần đăng nhập sai để khoá tài khoản sau 5 lần. Tài khoản đang khoá thì không đổi được mật khẩu. Trang đăng nhập giữ nguyên.",
+  "notes": "Làm đúng như mô tả trong yêu cầu."
+}

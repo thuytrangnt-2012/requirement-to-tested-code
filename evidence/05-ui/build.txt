@@ -1,0 +1,13 @@
+$ npm --prefix web run build
+
+> build
+> tsc -b && vite build
+
+[36mvite v8.4.6 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 2385 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html  432.18 kB │ gzip: 135.58 kB
+
+[32m✓ built in 698ms[39m

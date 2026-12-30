@@ -1,0 +1,288 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..b379813 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -1,14 +1,19 @@
+-"""Đăng nhập và khoá tài khoản. Dữ liệu giữ trong bộ nhớ."""
++"""Đăng nhập, khoá tài khoản và chặn theo IP. Dữ liệu giữ trong bộ nhớ."""
+ import hashlib
+ import hmac
++import threading
+ import time
+ from dataclasses import dataclass
+ 
+ MAX_FAILED = 5
++IP_MAX_FAILED = 10
++IP_WINDOW_SECONDS = 10 * 60
++IP_BLOCK_SECONDS = 10 * 60
+ OK = "Đăng nhập thành công"
+ INVALID = "Email hoặc mật khẩu không đúng"
+ LOCKED = "Tài khoản đã bị khoá"
+ STILL_LOCKED = "Tài khoản đang bị khoá"
++IP_BLOCKED = "Quá nhiều lần thử từ địa chỉ này"
+ 
+ 
+ def hash_password(password):
+@@ -27,22 +32,41 @@ class AuthService:
+     def __init__(self, clock=time.time):
+         self.clock = clock
+         self.users = {}
++        self.ip_failures = {}  # ip -> thời điểm các lần sai còn trong cửa sổ
++        self.ip_blocked_until = {}
++        # Các request chạy song song không được lọt qua giới hạn.
++        self._lock = threading.Lock()
+         self.add_user("an@example.com", "Demo-pass-1")
+ 
+     def add_user(self, email, password):
+         self.users[email] = User(email, hash_password(password))
+ 
+-    def login(self, email, password):
+-        """Trả về (mã HTTP, thông báo)."""
+-        user = self.users.get(email)
+-        if user is None:
++    def login(self, email, password, ip=None):
++        """Trả về (mã HTTP, thông báo). Không rõ IP thì đếm chung một nhóm."""
++        with self._lock:
++            now = self.clock()
++            if now < self.ip_blocked_until.get(ip, now):
++                return 429, IP_BLOCKED
++            user = self.users.get(email)
++            if user is None:
++                self._record_ip_failure(ip, now)
++                return 401, INVALID
++            correct = hmac.compare_digest(user.password_hash, hash_password(password))
++            if not correct:
++                self._record_ip_failure(ip, now)
++            if user.locked_at is not None:
++                return 423, STILL_LOCKED
++            if correct:
++                return 200, OK
++            user.failed += 1
++            if user.failed >= MAX_FAILED:
++                user.locked_at = now
++                return 423, LOCKED
+             return 401, INVALID
+-        if user.locked_at is not None:
+-            return 423, STILL_LOCKED
+-        if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
+-        user.failed += 1
+-        if user.failed >= MAX_FAILED:
+-            user.locked_at = self.clock()
+-            return 423, LOCKED
+-        return 401, INVALID
++
++    def _record_ip_failure(self, ip, now):
++        failures = [t for t in self.ip_failures.get(ip, []) if now - t < IP_WINDOW_SECONDS]
++        failures.append(now)
++        self.ip_failures[ip] = failures
++        if len(failures) >= IP_MAX_FAILED:
++            self.ip_blocked_until[ip] = now + IP_BLOCK_SECONDS
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..f46e92a 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -1,7 +1,7 @@
+ """API đăng nhập: POST /login."""
+ import time
+ 
+-from fastapi import FastAPI
++from fastapi import FastAPI, Request
+ from fastapi.middleware.cors import CORSMiddleware
+ from fastapi.responses import JSONResponse
+ from pydantic import BaseModel
+@@ -23,8 +23,9 @@ def create_app(clock=time.time):
+     app.state.auth = auth
+ 
+     @app.post("/login")
+-    def login(body: Credentials):
+-        status, message = auth.login(body.email, body.password)
++    def login(body: Credentials, request: Request):
++        ip = request.client.host if request.client else None
++        status, message = auth.login(body.email, body.password, ip)
+         return JSONResponse({"message": message}, status_code=status)
+ 
+     return app
+diff --git a/sample-auth-api/tests/test_login.py b/sample-auth-api/tests/test_login.py
+new file mode 100644
+index 0000000..a223678
+--- /dev/null
++++ b/sample-auth-api/tests/test_login.py
+@@ -0,0 +1,159 @@
++from pathlib import Path
++
++from fastapi.testclient import TestClient
++
++from app.main import create_app
++
++EMAIL = "an@example.com"
++PASSWORD = "Demo-pass-1"
++BLOCKED = "Quá nhiều lần thử từ địa chỉ này"
++INVALID = "Email hoặc mật khẩu không đúng"
++
++
++class Clock:
++    def __init__(self):
++        self.now = 1_000_000.0
++
++    def __call__(self):
++        return self.now
++
++    def advance(self, seconds):
++        self.now += seconds
++
++
++def client_for(app, ip="10.0.0.1"):
++    async def with_ip(scope, receive, send):
++        if scope["type"] == "http":
++            scope = dict(scope, client=(ip, 50000))
++        await app(scope, receive, send)
++
++    return TestClient(with_ip)
++
++
++def setup():
++    clock = Clock()
++    app = create_app(clock=clock)
++    return clock, app, client_for(app)
++
++
++def login(client, email=EMAIL, password=PASSWORD, headers=None):
++    return client.post("/login", json={"email": email, "password": password}, headers=headers)
++
++
++def fail(client, times, email="la@example.com"):
++    return [login(client, email, "sai") for _ in range(times)]
++
++
++def assert_blocked(response):
++    assert response.status_code == 429
++    assert response.json()["message"] == BLOCKED
++
++
++def test_tc01_count_per_ip_across_emails():
++    _, app, client = setup()
++    fail(client, 4, "la1@example.com")
++    fail(client, 3, "la2@example.com")
++    fail(client, 3, EMAIL)
++    assert_blocked(login(client))
++    assert login(client_for(app, "10.0.0.2")).status_code == 200
++
++
++def test_tc02_block_lasts_ten_minutes_from_tenth_failure():
++    clock, _, client = setup()
++    fail(client, 9)
++    clock.advance(5 * 60)
++    fail(client, 1)
++    clock.advance(10 * 60 - 1)
++    assert_blocked(login(client))
++    clock.advance(2)
++    assert login(client).status_code == 200
++
++
++def test_tc03_blocked_attempts_do_not_count_or_extend():
++    clock, _, client = setup()
++    fail(client, 10)
++    clock.advance(9 * 60)
++    for response in fail(client, 10):
++        assert_blocked(response)
++    clock.advance(61)
++    assert login(client).status_code == 200
++
++
++def test_tc04_x_forwarded_for_is_ignored():
++    _, _, client = setup()
++    for i in range(10):
++        login(client, "la@example.com", "sai", {"X-Forwarded-For": f"203.0.113.{i}"})
++    assert_blocked(login(client, headers={"X-Forwarded-For": "198.51.100.1"}))
++
++
++def test_tc05_success_does_not_reset_ip_count():
++    _, _, client = setup()
++    fail(client, 9)
++    assert login(client).status_code == 200
++    fail(client, 1)
++    assert_blocked(login(client))
++
++
++def test_tc06_sliding_window():
++    clock, _, client = setup()
++    fail(client, 5)
++    clock.advance(9 * 60)
++    fail(client, 4)
++    clock.advance(2 * 60)
++    fail(client, 5)
++    assert login(client).status_code == 200
++    fail(client, 1)
++    assert_blocked(login(client))
++
++
++def test_tc07_tenth_failure_returns_normal_result():
++    _, _, client = setup()
++    tenth = fail(client, 10)[-1]
++    assert tenth.status_code == 401
++    assert tenth.json()["message"] == INVALID
++    assert_blocked(fail(client, 1)[0])
++
++
++def test_tc08_locked_account_counts_only_wrong_password():
++    _, _, client = setup()
++    fail(client, 5, EMAIL)
++    for _ in range(5):
++        assert login(client).status_code == 423
++    assert [r.status_code for r in fail(client, 5)] == [401] * 5
++    assert_blocked(fail(client, 1)[0])
++
++    _, _, client = setup()
++    fail(client, 5, EMAIL)
++    assert [r.status_code for r in fail(client, 5, EMAIL)] == [423] * 5
++    assert_blocked(fail(client, 1)[0])
++
++
++def test_tc09_blocked_attempts_do_not_count_for_account():
++    clock, _, client = setup()
++    fail(client, 10)
++    for response in fail(client, 5, EMAIL):
++        assert_blocked(response)
++    clock.advance(10 * 60 + 1)
++    assert login(client).status_code == 200
++
++
++def test_tc10_readme_disables_proxy_headers():
++    readme = Path("../sample-web/README.md").read_text(encoding="utf-8")
++    commands = [line for line in readme.splitlines() if "uvicorn app.main:app" in line]
++    assert commands
++    assert all("--no-proxy-headers" in line for line in commands)
++
++
++def test_tc11_page_message():
++    _, _, client = setup()
++    fail(client, 10)
++    response = login(client)
++    assert response.status_code == 429
++    assert response.json() == {"message": BLOCKED}
++
++
++def test_tc12_account_lock_unchanged():
++    _, _, client = setup()
++    responses = fail(client, 5, EMAIL)
++    assert [r.status_code for r in responses] == [401, 401, 401, 401, 423]
++    assert responses[-1].json()["message"] == "Tài khoản đã bị khoá"
+diff --git a/sample-web/README.md b/sample-web/README.md
+index 31a338d..12ca8f8 100644
+--- a/sample-web/README.md
++++ b/sample-web/README.md
+@@ -4,10 +4,10 @@ Trang đăng nhập tĩnh. `login.js` gọi `POST /login` của sample-auth-api.
+ 
+ Chạy API (trong `sample-auth-api/`):
+ 
+-    python -m uvicorn app.main:app --port 8000
++    python -m uvicorn app.main:app --port 8000 --no-proxy-headers
+ 
+ Chạy trang (trong thư mục này):
+ 
+     python -m http.server 5500 --bind 127.0.0.1
+ 
+-Mở http://127.0.0.1:5500
++Mở http://127.0.0.1:5500
+\ No newline at end of file

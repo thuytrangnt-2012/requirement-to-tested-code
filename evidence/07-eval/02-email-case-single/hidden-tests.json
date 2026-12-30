@@ -1,0 +1,15 @@
+{
+ "passed": [
+  "test_any_spelling_of_the_email_logs_in_and_returns_the_clean_one[an@example.com]",
+  "test_any_spelling_of_the_email_logs_in_and_returns_the_clean_one[AN@Example.COM]",
+  "test_any_spelling_of_the_email_logs_in_and_returns_the_clean_one[",
+  "test_the_password_is_still_exact[demo-pass-1]",
+  "test_the_password_is_still_exact[",
+  "test_the_password_is_still_exact[Demo-pass-1",
+  "test_another_email_is_still_refused",
+  "test_wrong_passwords_under_any_spelling_count_together",
+  "UI-01",
+  "UI-02"
+ ],
+ "failed": []
+}

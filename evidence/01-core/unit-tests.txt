@@ -1,0 +1,4 @@
+> pytest tests/unit -q
+.................................                                        [100%]
+33 passed in 57.76s
+exit code: 0

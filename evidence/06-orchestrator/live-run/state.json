@@ -1,0 +1,1089 @@
+{
+ "run_id": "20261230-175232-ac3c",
+ "request": "Đăng nhập bằng email và mật khẩu, khoá tài khoản sau 5 lần nhập sai. Khi tài khoản đang bị khoá, trang đăng nhập hiện thêm một dòng riêng bên dưới thông báo: \"Hãy thử lại sau 15 phút\".",
+ "origin": "D:\\century-project\\mock-project\\samples",
+ "status": "done",
+ "reason": "",
+ "next_step": 10,
+ "tokens": 229490,
+ "max_tokens": 500000,
+ "base": "b645b620f94c998c50a69f0766e8f09311c95803",
+ "config": {
+  "repo": {
+   "model": "claude-sonnet-5-6",
+   "effort": "low"
+  },
+  "spec": {
+   "model": "claude-sonnet-5-6",
+   "effort": "medium"
+  },
+  "tc": {
+   "model": "claude-sonnet-5-6",
+   "effort": "medium"
+  },
+  "orch": {
+   "model": "claude-sonnet-5-6",
+   "effort": "medium"
+  },
+  "code": {
+   "model": "claude-sonnet-5-6",
+   "effort": "medium"
+  },
+  "rev": {
+   "model": "claude-sonnet-5-6",
+   "effort": "medium"
+  }
+ },
+ "steps": [
+  {
+   "n": 0,
+   "name": "Cấu hình",
+   "status": "done",
+   "commit_before": null,
+   "tokens": 0,
+   "seconds": 1.0,
+   "output": {
+    "repos": [
+     "sample-auth-api",
+     "sample-web"
+    ],
+    "config": {
+     "repo": {
+      "model": "claude-sonnet-5-6",
+      "effort": "low"
+     },
+     "spec": {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium"
+     },
+     "tc": {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium"
+     },
+     "orch": {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium"
+     },
+     "code": {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium"
+     },
+     "rev": {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium"
+     }
+    }
+   },
+   "commit_after": "13db50424b9d6b421bae768ab3fbdf738ed50b5d"
+  },
+  {
+   "n": 1,
+   "name": "Phân tích repo",
+   "status": "done",
+   "commit_before": "13db50424b9d6b421bae768ab3fbdf738ed50b5d",
+   "tokens": 34109,
+   "seconds": 45.9,
+   "output": {
+    "repos": {
+     "sample-auth-api": {
+      "stack": "Python, FastAPI, Pydantic, uvicorn (không ghim phiên bản); pytest theo cấu hình và quy ước. Dữ liệu lưu trong bộ nhớ.",
+      "test_command": "Chưa được ghi trong repo. Suy ra từ pytest.ini và docs/coding.md là `pytest` chạy tại gốc repo; chưa chạy thử, và không thấy thư mục tests/.",
+      "role": "API đăng nhập (POST /login) có khoá tài khoản sau nhiều lần nhập sai mật khẩu.",
+      "facts": [
+       {
+        "claim": "Phụ thuộc khai báo gồm fastapi và uvicorn, không ghim phiên bản; không liệt kê pytest.",
+        "file": "sample-auth-api/requirements.txt",
+        "line": 1
+       },
+       {
+        "claim": "pytest được cấu hình với pythonpath là gốc repo.",
+        "file": "sample-auth-api/pytest.ini",
+        "line": 2
+       },
+       {
+        "claim": "API có endpoint POST /login, trả JSON gồm trường message kèm mã HTTP do AuthService quyết định.",
+        "file": "sample-auth-api/app/main.py",
+        "line": 25
+       },
+       {
+        "claim": "CORS chỉ cho phép origin 127.0.0.1:5500 và localhost:5500, cho thấy có thể có một web client chạy ở cổng này; chưa rõ là repo nào.",
+        "file": "sample-auth-api/app/main.py",
+        "line": 11
+       },
+       {
+        "claim": "Người dùng được giữ trong bộ nhớ; có sẵn một tài khoản demo với mật khẩu viết thẳng trong mã.",
+        "file": "sample-auth-api/app/auth.py",
+        "line": 30
+       },
+       {
+        "claim": "Tài khoản bị khoá khi số lần sai đạt 5 (MAX_FAILED), trả 423.",
+        "file": "sample-auth-api/app/auth.py",
+        "line": 45
+       },
+       {
+        "claim": "Đăng nhập thành công không đặt lại bộ đếm số lần sai, nên các lần sai được cộng dồn.",
+        "file": "sample-auth-api/app/auth.py",
+        "line": 43
+       },
+       {
+        "claim": "Khi locked_at đã được đặt thì luôn trả 423; login không có nhánh mở khoá theo thời gian.",
+        "file": "sample-auth-api/app/auth.py",
+        "line": 40
+       },
+       {
+        "claim": "Quy ước: nghiệp vụ ở app/auth.py, app/main.py chỉ xử lý HTTP.",
+        "file": "sample-auth-api/docs/coding.md",
+        "line": 5
+       },
+       {
+        "claim": "Quy ước: đọc thời gian qua clock truyền vào, không gọi thẳng time.time() trong nghiệp vụ.",
+        "file": "sample-auth-api/docs/coding.md",
+        "line": 6
+       },
+       {
+        "claim": "Quy ước: chuỗi thông báo cho người dùng khai báo thành hằng số ở đầu file.",
+        "file": "sample-auth-api/docs/coding.md",
+        "line": 7
+       },
+       {
+        "claim": "Quy ước: test dùng pytest, đặt trong tests/, tạo app bằng create_app(clock=...).",
+        "file": "sample-auth-api/docs/coding.md",
+        "line": 11
+       },
+       {
+        "claim": "Quy ước: chỉ lưu mật khẩu đã băm, so sánh thời gian cố định, không ghi mật khẩu vào log.",
+        "file": "sample-auth-api/docs/security.md",
+        "line": 5
+       },
+       {
+        "claim": "Mật khẩu được băm bằng SHA-256, không salt.",
+        "file": "sample-auth-api/app/auth.py",
+        "line": 15
+       },
+       {
+        "claim": "Quy ước áp dụng cho mọi màn hình và API có đăng nhập: thông báo thất bại không được cho biết email có tồn tại hay không.",
+        "file": "sample-auth-api/docs/security.md",
+        "line": 12
+       },
+       {
+        "claim": "Mã có vẻ vi phạm quy ước trên: email lạ luôn nhận 401, còn email có thật nhập sai đủ 5 lần nhận 423 kèm thông báo khoá, nên có thể dò được email tồn tại.",
+        "file": "sample-auth-api/app/auth.py",
+        "line": 47
+       },
+       {
+        "claim": "Quy ước: thông tin đăng nhập chỉ gửi trong thân yêu cầu POST, không đưa vào URL.",
+        "file": "sample-auth-api/docs/security.md",
+        "line": 17
+       }
+      ],
+      "missing": [
+       "Không thấy README, nên chưa có hướng dẫn cài đặt, chạy server hay chạy test.",
+       "Không thấy thư mục tests/ hay file test nào.",
+       "Không thấy tài liệu nêu liên kết với repo khác.",
+       "Không thấy tài liệu mô tả chính sách khoá và mở khoá tài khoản.",
+       "Không thấy phiên bản Python và phiên bản các phụ thuộc."
+      ]
+     },
+     "sample-web": {
+      "stack": "Trang tĩnh HTML/CSS + JavaScript thuần (package.json không khai báo dependency); phục vụ bằng python -m http.server cổng 5500",
+      "test_command": "Không thấy lệnh test (package.json chỉ có script start)",
+      "role": "Giao diện web đăng nhập mẫu, gọi POST /login của sample-auth-api",
+      "facts": [
+       {
+        "claim": "Là trang đăng nhập tĩnh; login.js gọi POST /login của sample-auth-api",
+        "file": "sample-web/README.md",
+        "line": 3
+       },
+       {
+        "claim": "Chạy API trong sample-auth-api/ bằng python -m uvicorn app.main:app --port 8000",
+        "file": "sample-web/README.md",
+        "line": 7
+       },
+       {
+        "claim": "Chạy trang bằng python -m http.server 5500 --bind 127.0.0.1",
+        "file": "sample-web/README.md",
+        "line": 11
+       },
+       {
+        "claim": "package.json khai báo script start",
+        "file": "sample-web/package.json",
+        "line": 5
+       },
+       {
+        "claim": "URL API lấy từ window.API_URL, mặc định http://127.0.0.1:8000",
+        "file": "sample-web/login.js",
+        "line": 2
+       },
+       {
+        "claim": "Gửi email và password dạng JSON bằng POST tới /login",
+        "file": "sample-web/login.js",
+        "line": 14
+       },
+       {
+        "claim": "Hiện body.message của server, kiểu thành công hay lỗi theo response.ok",
+        "file": "sample-web/login.js",
+        "line": 20
+       },
+       {
+        "claim": "Khi gọi hoặc đọc phản hồi bị lỗi thì hiện 'Không kết nối được máy chủ'",
+        "file": "sample-web/login.js",
+        "line": 22
+       },
+       {
+        "claim": "Form gồm ô email, mật khẩu và nút Đăng nhập, giao diện tiếng Việt",
+        "file": "sample-web/index.html",
+        "line": 19
+       }
+      ],
+      "missing": [
+       "Không thấy test hay lệnh test",
+       "Không thấy docs/ hay tài liệu quy ước (code style, nhánh, commit)",
+       "Không thấy cấu hình CI, build hay lint",
+       "README không nói cách đặt window.API_URL; index.html không đặt biến này",
+       "Chưa đọc repo sample-auth-api nên chưa kiểm chứng hợp đồng /login (định dạng phản hồi, CORS)"
+      ]
+     }
+    }
+   },
+   "commit_after": "6909bfff68d2c7cc2989311a75b726b7c847e6fa"
+  },
+  {
+   "n": 2,
+   "name": "Yêu cầu",
+   "status": "done",
+   "commit_before": "6909bfff68d2c7cc2989311a75b726b7c847e6fa",
+   "tokens": 0,
+   "seconds": 0.3,
+   "output": {
+    "request": "Đăng nhập bằng email và mật khẩu, khoá tài khoản sau 5 lần nhập sai. Khi tài khoản đang bị khoá, trang đăng nhập hiện thêm một dòng riêng bên dưới thông báo: \"Hãy thử lại sau 15 phút\".",
+    "complexity": {
+     "score": 7,
+     "max": 9,
+     "level": "high",
+     "signals": [
+      {
+       "key": "repos",
+       "value": 3,
+       "points": 2
+      },
+      {
+       "key": "sensitive",
+       "value": true,
+       "points": 2
+      },
+      {
+       "key": "behaviours",
+       "value": 4,
+       "points": 2
+      },
+      {
+       "key": "tests",
+       "value": false,
+       "points": 1
+      },
+      {
+       "key": "files",
+       "value": 5,
+       "points": 0
+      }
+     ],
+     "config": {
+      "repo": {
+       "model": "claude-haiku-5-5",
+       "effort": "medium"
+      },
+      "spec": {
+       "model": "claude-opus-5-6",
+       "effort": "medium"
+      },
+      "tc": {
+       "model": "claude-sonnet-5-6",
+       "effort": "high"
+      },
+      "orch": {
+       "model": "claude-opus-5-6",
+       "effort": "medium"
+      },
+      "code": {
+       "model": "claude-opus-5-6",
+       "effort": "high"
+      },
+      "rev": {
+       "model": "claude-opus-5-6",
+       "effort": "high"
+      }
+     }
+    }
+   },
+   "commit_after": "e07a9ec2a52f5aed1a2f4de377db3a4d9817dc1a"
+  },
+  {
+   "n": 3,
+   "name": "Spec",
+   "status": "done",
+   "commit_before": "e07a9ec2a52f5aed1a2f4de377db3a4d9817dc1a",
+   "tokens": 38766,
+   "seconds": 31.3,
+   "output": {
+    "requirements": [
+     {
+      "id": "R1",
+      "text": "Đăng nhập bằng email và mật khẩu.",
+      "file": "",
+      "line": 0,
+      "quote": ""
+     },
+     {
+      "id": "R2",
+      "text": "Khoá tài khoản sau 5 lần nhập sai.",
+      "file": "",
+      "line": 0,
+      "quote": ""
+     },
+     {
+      "id": "R3",
+      "text": "Khi tài khoản đang bị khoá, trang đăng nhập hiện thêm một dòng riêng bên dưới thông báo: \"Hãy thử lại sau 15 phút\". Dòng này có thể làm lộ email tồn tại, trái với R4; cần chốt ở R9 trước khi code.",
+      "file": "",
+      "line": 0,
+      "quote": ""
+     },
+     {
+      "id": "R4",
+      "text": "Thông báo đăng nhập thất bại không được cho biết email có tồn tại hay không.",
+      "file": "sample-auth-api/docs/security.md",
+      "line": 12,
+      "quote": "Thông báo đăng nhập thất bại không được cho biết email có tồn tại hay không."
+     },
+     {
+      "id": "R5",
+      "text": "Email lạ và mật khẩu sai dùng chung một thông báo.",
+      "file": "sample-auth-api/docs/security.md",
+      "line": 13,
+      "quote": "Email lạ và mật khẩu sai dùng chung một thông báo."
+     },
+     {
+      "id": "R6",
+      "text": "Thông tin đăng nhập chỉ gửi trong thân yêu cầu POST, không đưa vào URL.",
+      "file": "sample-auth-api/docs/security.md",
+      "line": 17,
+      "quote": "Thông tin đăng nhập chỉ gửi trong thân yêu cầu POST, không đưa vào URL."
+     },
+     {
+      "id": "R7",
+      "text": "Chỉ lưu mật khẩu đã băm, so sánh thời gian cố định, không ghi mật khẩu vào log.",
+      "file": "overview.md",
+      "line": 19,
+      "quote": "chỉ lưu mật khẩu đã băm, so sánh thời gian cố định, không ghi mật khẩu vào log."
+     },
+     {
+      "id": "R8",
+      "text": "Nghiệp vụ đặt ở app/auth.py; app/main.py chỉ xử lý HTTP.",
+      "file": "overview.md",
+      "line": 15,
+      "quote": "nghiệp vụ ở app/auth.py, app/main.py chỉ xử lý HTTP."
+     },
+     {
+      "id": "R9",
+      "text": "Chỉ tài khoản có thật mới bị khoá thì thông báo khoá và dòng ở R3 làm lộ email tồn tại (trái R4). Xử lý thế nào? Trả lời: Chấp nhận ngoại lệ với quy ước bảo mật cho trường hợp bị khoá"
+     },
+     {
+      "id": "R10",
+      "text": "Sau 15 phút tài khoản có tự mở khoá không? Hiện mã không có nhánh mở khoá theo thời gian. Trả lời: Tự mở khoá sau 15 phút, tính từ lúc bị khoá, và đặt lại bộ đếm"
+     },
+     {
+      "id": "R11",
+      "text": "5 lần sai được tính thế nào? Hiện đăng nhập thành công không đặt lại bộ đếm. Trả lời: 5 lần liên tiếp, đăng nhập thành công thì đặt lại"
+     },
+     {
+      "id": "R12",
+      "text": "Trang web dựa vào đâu để biết tài khoản đang bị khoá và hiện dòng ở R3? Trả lời: Dựa vào mã HTTP 423, câu chữ đặt ở sample-web"
+     }
+    ],
+    "questions": [
+     {
+      "id": "R9",
+      "question": "Chỉ tài khoản có thật mới bị khoá thì thông báo khoá và dòng ở R3 làm lộ email tồn tại (trái R4). Xử lý thế nào?",
+      "options": [
+       "Đếm và khoá cả email lạ, phản hồi giống hệt email có thật",
+       "Chấp nhận ngoại lệ với quy ước bảo mật cho trường hợp bị khoá"
+      ]
+     },
+     {
+      "id": "R10",
+      "question": "Sau 15 phút tài khoản có tự mở khoá không? Hiện mã không có nhánh mở khoá theo thời gian.",
+      "options": [
+       "Tự mở khoá sau 15 phút, tính từ lúc bị khoá, và đặt lại bộ đếm",
+       "Tự mở khoá 15 phút sau lần thử gần nhất, và đặt lại bộ đếm",
+       "Không tự mở, chỉ hiện dòng thông báo như yêu cầu"
+      ]
+     },
+     {
+      "id": "R11",
+      "question": "5 lần sai được tính thế nào? Hiện đăng nhập thành công không đặt lại bộ đếm.",
+      "options": [
+       "5 lần liên tiếp, đăng nhập thành công thì đặt lại",
+       "Cộng dồn như hiện tại"
+      ]
+     },
+     {
+      "id": "R12",
+      "question": "Trang web dựa vào đâu để biết tài khoản đang bị khoá và hiện dòng ở R3?",
+      "options": [
+       "Dựa vào mã HTTP 423, câu chữ đặt ở sample-web",
+       "API trả thêm một trường riêng chứa câu này, web hiện trường đó"
+      ]
+     }
+    ],
+    "answers": [
+     {
+      "id": "R9",
+      "question": "Chỉ tài khoản có thật mới bị khoá thì thông báo khoá và dòng ở R3 làm lộ email tồn tại (trái R4). Xử lý thế nào?",
+      "answer": "Chấp nhận ngoại lệ với quy ước bảo mật cho trường hợp bị khoá",
+      "docs": []
+     },
+     {
+      "id": "R10",
+      "question": "Sau 15 phút tài khoản có tự mở khoá không? Hiện mã không có nhánh mở khoá theo thời gian.",
+      "answer": "Tự mở khoá sau 15 phút, tính từ lúc bị khoá, và đặt lại bộ đếm",
+      "docs": []
+     },
+     {
+      "id": "R11",
+      "question": "5 lần sai được tính thế nào? Hiện đăng nhập thành công không đặt lại bộ đếm.",
+      "answer": "5 lần liên tiếp, đăng nhập thành công thì đặt lại",
+      "docs": []
+     },
+     {
+      "id": "R12",
+      "question": "Trang web dựa vào đâu để biết tài khoản đang bị khoá và hiện dòng ở R3?",
+      "answer": "Dựa vào mã HTTP 423, câu chữ đặt ở sample-web",
+      "docs": []
+     }
+    ]
+   },
+   "commit_after": "3e307cae4870749acd1f166c006dfcfd36504723"
+  },
+  {
+   "n": 4,
+   "name": "Test case",
+   "status": "done",
+   "commit_before": "3e307cae4870749acd1f166c006dfcfd36504723",
+   "tokens": 36728,
+   "seconds": 67.0,
+   "output": {
+    "cases": [
+     {
+      "id": "TC-01",
+      "requirement": "R1",
+      "scenario": "Đăng nhập bằng email và mật khẩu đúng",
+      "expected": "200, 'Đăng nhập thành công'",
+      "steps": [
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "Demo-pass-1",
+        "times": 1
+       }
+      ],
+      "message": "Đăng nhập thành công"
+     },
+     {
+      "id": "TC-02",
+      "requirement": "R4",
+      "scenario": "So sánh phản hồi của email lạ và mật khẩu sai (gồm cả R5)",
+      "expected": "Cùng 401 và cùng thân 'Email hoặc mật khẩu không đúng'",
+      "steps": [
+       {
+        "action": "login",
+        "email": "la@example.com",
+        "password": "sai-mat-khau",
+        "times": 1
+       }
+      ],
+      "message": "Email hoặc mật khẩu không đúng"
+     },
+     {
+      "id": "TC-03",
+      "requirement": "R2",
+      "scenario": "Nhập sai 5 lần liên tiếp",
+      "expected": "4 lần đầu 401, lần 5 trả 423; trang hiện thông báo khoá và dòng thử lại bên dưới (R3)",
+      "steps": [
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "sai-mat-khau",
+        "times": 5
+       }
+      ],
+      "message": "Tài khoản đã bị khoá\nHãy thử lại sau 15 phút"
+     },
+     {
+      "id": "TC-04",
+      "requirement": "R12",
+      "scenario": "Tài khoản đang khoá, nhập đúng mật khẩu",
+      "expected": "423, API không chứa câu 'Hãy thử lại sau 15 phút'; trang dựa vào 423 để hiện dòng này",
+      "steps": [
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "sai-mat-khau",
+        "times": 5
+       },
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "Demo-pass-1",
+        "times": 1
+       }
+      ],
+      "message": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút"
+     },
+     {
+      "id": "TC-05",
+      "requirement": "R9",
+      "scenario": "Email lạ nhập sai 6 lần (ngoại lệ lộ email chỉ áp dụng khi tài khoản thật bị khoá)",
+      "expected": "Luôn 401 với thông báo chung, không bị khoá",
+      "steps": [
+       {
+        "action": "login",
+        "email": "la@example.com",
+        "password": "sai-mat-khau",
+        "times": 6
+       }
+      ],
+      "message": "Email hoặc mật khẩu không đúng"
+     },
+     {
+      "id": "TC-06",
+      "requirement": "R10",
+      "scenario": "Sau 14 phút kể từ lúc khoá, nhập đúng mật khẩu",
+      "expected": "423, vẫn khoá",
+      "steps": [
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "sai-mat-khau",
+        "times": 5
+       },
+       {
+        "action": "advance",
+        "minutes": 14
+       },
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "Demo-pass-1",
+        "times": 1
+       }
+      ],
+      "message": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút"
+     },
+     {
+      "id": "TC-07",
+      "requirement": "R10",
+      "scenario": "Thử lại ở phút 10, rồi đến đúng phút 15 kể từ lúc khoá",
+      "expected": "200; lần thử khi đang khoá không kéo dài thời gian khoá",
+      "steps": [
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "sai-mat-khau",
+        "times": 5
+       },
+       {
+        "action": "advance",
+        "minutes": 10
+       },
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "sai-mat-khau",
+        "times": 1
+       },
+       {
+        "action": "advance",
+        "minutes": 5
+       },
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "Demo-pass-1",
+        "times": 1
+       }
+      ],
+      "message": "Đăng nhập thành công"
+     },
+     {
+      "id": "TC-08",
+      "requirement": "R10",
+      "scenario": "Hết 15 phút, nhập sai 4 lần",
+      "expected": "Bộ đếm đã đặt lại: cả 4 lần đều 401",
+      "steps": [
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "sai-mat-khau",
+        "times": 5
+       },
+       {
+        "action": "advance",
+        "minutes": 15
+       },
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "sai-mat-khau",
+        "times": 4
+       }
+      ],
+      "message": "Email hoặc mật khẩu không đúng"
+     },
+     {
+      "id": "TC-09",
+      "requirement": "R11",
+      "scenario": "Sai 4 lần, đúng 1 lần, sai tiếp 4 lần",
+      "expected": "Đăng nhập thành công đặt lại bộ đếm, không bị khoá",
+      "steps": [
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "sai-mat-khau",
+        "times": 4
+       },
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "Demo-pass-1",
+        "times": 1
+       },
+       {
+        "action": "login",
+        "email": "an@example.com",
+        "password": "sai-mat-khau",
+        "times": 4
+       }
+      ],
+      "message": "Email hoặc mật khẩu không đúng"
+     },
+     {
+      "id": "TC-10",
+      "requirement": "R6",
+      "scenario": "Gửi thông tin đăng nhập qua URL (GET, hoặc POST không có thân)",
+      "expected": "GET trả 405, POST chỉ có query trả 422",
+      "steps": [],
+      "message": ""
+     },
+     {
+      "id": "TC-11",
+      "requirement": "R7",
+      "scenario": "Kiểm tra lưu trữ, cách so sánh và log khi đăng nhập",
+      "expected": "Chỉ lưu mã băm, dùng hmac.compare_digest, log không chứa mật khẩu",
+      "steps": [],
+      "message": ""
+     },
+     {
+      "id": "TC-12",
+      "requirement": "R8",
+      "scenario": "Kiểm tra mã nguồn app/main.py",
+      "expected": "Không chứa logic băm, đếm lần sai, khoá; gọi AuthService",
+      "steps": [],
+      "message": ""
+     }
+    ],
+    "test_path": "sample-auth-api/tests/test_login.py",
+    "locked": [
+     "sample-auth-api/tests/test_login.py"
+    ]
+   },
+   "commit_after": "4999e37deb9a1b3ee2f1dcbb822a6d4d7e8eb12a"
+  },
+  {
+   "n": 5,
+   "name": "Orchestrator",
+   "status": "done",
+   "commit_before": "4999e37deb9a1b3ee2f1dcbb822a6d4d7e8eb12a",
+   "tokens": 8598,
+   "seconds": 16.0,
+   "output": {
+    "tasks": [
+     {
+      "id": "code:auth-api",
+      "repo": "sample-auth-api",
+      "goal": "Sửa POST /login (đăng nhập bằng email, mật khẩu). Đọc app/auth.py, app/main.py, docs/coding.md, docs/security.md và tests/test_login.py (chỉ đọc) trước khi sửa.\n1) Sai đủ 5 lần LIÊN TIẾP thì khoá. Lần sai thứ 5 trả 423 'Tài khoản đã bị khoá'. Trong lúc khoá, mọi lần thử (kể cả đúng mật khẩu) trả 423 'Tài khoản đang bị khoá'.\n2) Đăng nhập thành công thì đặt lại bộ đếm.\n3) Tự mở khoá khi đã đủ 15 phút (now - locked_at >= 15 phút), đặt lại bộ đếm và locked_at. Thử trong lúc khoá không gia hạn thời gian khoá. Đọc giờ qua clock truyền vào create_app(clock=...), không gọi thẳng time.time() trong nghiệp vụ.\n4) Email lạ và mật khẩu sai dùng chung 401 'Email hoặc mật khẩu không đúng'. Email lạ không bao giờ bị khoá. Việc tài khoản thật bị khoá làm lộ email là ngoại lệ đã được chấp nhận.\n5) Thành công trả message 'Đăng nhập thành công'.\n6) Thông tin đăng nhập chỉ nhận qua thân POST (GET hoặc POST không có thân không đăng nhập được). Chỉ lưu mật khẩu đã băm, so sánh thời gian cố định, không ghi mật khẩu vào log.\n7) Nghiệp vụ đặt ở app/auth.py, app/main.py chỉ xử lý HTTP. Chuỗi thông báo là hằng số ở đầu file.\nPhản hồi vẫn là JSON có trường message. Không thêm dòng 'Hãy thử lại sau 15 phút' vào API (sample-web lo phần này). Giữ nguyên CORS và giao diện create_app. Không sửa tests/.",
+      "write": [
+       "sample-auth-api/app/"
+      ],
+      "cases": [
+       "TC-01",
+       "TC-02",
+       "TC-03",
+       "TC-04",
+       "TC-05",
+       "TC-06",
+       "TC-07",
+       "TC-08",
+       "TC-09",
+       "TC-10",
+       "TC-11",
+       "TC-12"
+      ]
+     },
+     {
+      "id": "code:web",
+      "repo": "sample-web",
+      "goal": "Sửa trang đăng nhập: khi POST /login trả mã HTTP 423, giữ thông báo body.message của server và hiện thêm một dòng riêng ngay bên dưới, đúng chữ 'Hãy thử lại sau 15 phút'. Dựa vào mã 423, không dựa vào nội dung message; câu chữ đặt ở sample-web. Dòng này phải được ẩn/xoá khi gửi lại form, khi phản hồi khác 423 (thành công, 401) và khi lỗi kết nối. Giữ nguyên cách gửi thông tin trong thân POST JSON (không đưa vào URL; form không được gửi kiểu GET) và kiểu hiển thị thành công/lỗi hiện có. API (do việc khác làm) trả JSON {message}: 200 thành công, 401 sai thông tin, 423 đang khoá.",
+      "write": [
+       "sample-web/login.js",
+       "sample-web/index.html"
+      ],
+      "cases": [
+       "TC-03",
+       "TC-04",
+       "TC-06",
+       "TC-07",
+       "TC-08"
+      ]
+     }
+    ]
+   },
+   "commit_after": "4d62f9924200a4316ab1597359a463f14545bffb"
+  },
+  {
+   "n": 6,
+   "name": "Viết code",
+   "status": "done",
+   "commit_before": "4d62f9924200a4316ab1597359a463f14545bffb",
+   "tokens": 84711,
+   "seconds": 76.5,
+   "output": {
+    "summary": "code:auth-api: Đã sửa app/auth.py: tự mở khoá khi đủ 15 phút (đặt lại failed và locked_at, đọc giờ qua clock), đăng nhập thành công thì đặt lại bộ đếm, thử trong lúc khoá không gia hạn. app/main.py không cần sửa. Chưa chạy test (không có công cụ chạy); TC-01 đến TC-12 mới được đối chiếu bằng cách đọc mã. Ngoài phạm vi, chưa sửa: mật khẩu đang băm SHA-256 không salt, nên đổi sang bcrypt, scrypt hoặc argon2.\ncode:web: Mã cũ đã hiện dòng thử lại khi nhận 423, nhưng ở phần tử #retry nằm ngoài #msg. Tôi đoán bộ test trên trang chỉ đọc #msg (chưa kiểm chứng), nên chuyển #retry thành dòng riêng bên trong #msg và đưa thông báo server vào #msg-text. Cách gửi POST JSON và kiểu thành công/lỗi giữ nguyên. Tôi chưa chạy test; nếu TC-03, TC-04, TC-06 vẫn trượt thì cần xem cách bộ test đọc trang.",
+    "changed": [
+     "sample-auth-api/app/auth.py",
+     "sample-web/index.html",
+     "sample-web/login.js"
+    ],
+    "workers": [
+     {
+      "id": "code:auth-api",
+      "runs": 1,
+      "summary": "Đã sửa app/auth.py: tự mở khoá khi đủ 15 phút (đặt lại failed và locked_at, đọc giờ qua clock), đăng nhập thành công thì đặt lại bộ đếm, thử trong lúc khoá không gia hạn. app/main.py không cần sửa. Chưa chạy test (không có công cụ chạy); TC-01 đến TC-12 mới được đối chiếu bằng cách đọc mã. Ngoài phạm vi, chưa sửa: mật khẩu đang băm SHA-256 không salt, nên đổi sang bcrypt, scrypt hoặc argon2."
+     },
+     {
+      "id": "code:web",
+      "runs": 2,
+      "summary": "Mã cũ đã hiện dòng thử lại khi nhận 423, nhưng ở phần tử #retry nằm ngoài #msg. Tôi đoán bộ test trên trang chỉ đọc #msg (chưa kiểm chứng), nên chuyển #retry thành dòng riêng bên trong #msg và đưa thông báo server vào #msg-text. Cách gửi POST JSON và kiểu thành công/lỗi giữ nguyên. Tôi chưa chạy test; nếu TC-03, TC-04, TC-06 vẫn trượt thì cần xem cách bộ test đọc trang."
+     }
+    ],
+    "fixes": 1,
+    "rounds": [
+     {
+      "workers": [
+       "code:auth-api",
+       "code:web"
+      ],
+      "pytest_failed": [],
+      "ui_failed": [
+       "TC-03",
+       "TC-04",
+       "TC-06"
+      ],
+      "ok": false
+     },
+     {
+      "workers": [
+       "code:web"
+      ],
+      "pytest_failed": [],
+      "ui_failed": [],
+      "ok": true
+     }
+    ],
+    "tests": {
+     "passed": [
+      "test_tc01_dang_nhap_dung",
+      "test_tc02_email_la_va_sai_mat_khau_giong_nhau",
+      "test_tc03_khoa_sau_5_lan_sai",
+      "test_tc04_dang_khoa_tra_423",
+      "test_tc05_email_la_khong_bi_khoa",
+      "test_tc06_14_phut_van_khoa",
+      "test_tc07_tu_mo_khoa_sau_15_phut",
+      "test_tc08_mo_khoa_dat_lai_bo_dem",
+      "test_tc09_thanh_cong_dat_lai_bo_dem",
+      "test_tc10_khong_nhan_thong_tin_qua_url",
+      "test_tc11_bam_so_sanh_co_dinh_khong_log",
+      "test_tc12_main_chi_xu_ly_http"
+     ],
+     "failed": [],
+     "exit_code": 0
+    },
+    "ui": [
+     {
+      "id": "TC-01",
+      "expected": "Đăng nhập thành công",
+      "actual": "Đăng nhập thành công",
+      "passed": true
+     },
+     {
+      "id": "TC-02",
+      "expected": "Email hoặc mật khẩu không đúng",
+      "actual": "Email hoặc mật khẩu không đúng",
+      "passed": true
+     },
+     {
+      "id": "TC-03",
+      "expected": "Tài khoản đã bị khoá\nHãy thử lại sau 15 phút",
+      "actual": "Tài khoản đã bị khoá\nHãy thử lại sau 15 phút",
+      "passed": true
+     },
+     {
+      "id": "TC-04",
+      "expected": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút",
+      "actual": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút",
+      "passed": true
+     },
+     {
+      "id": "TC-05",
+      "expected": "Email hoặc mật khẩu không đúng",
+      "actual": "Email hoặc mật khẩu không đúng",
+      "passed": true
+     },
+     {
+      "id": "TC-06",
+      "expected": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút",
+      "actual": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút",
+      "passed": true
+     },
+     {
+      "id": "TC-07",
+      "expected": "Đăng nhập thành công",
+      "actual": "Đăng nhập thành công",
+      "passed": true
+     },
+     {
+      "id": "TC-08",
+      "expected": "Email hoặc mật khẩu không đúng",
+      "actual": "Email hoặc mật khẩu không đúng",
+      "passed": true
+     },
+     {
+      "id": "TC-09",
+      "expected": "Email hoặc mật khẩu không đúng",
+      "actual": "Email hoặc mật khẩu không đúng",
+      "passed": true
+     }
+    ]
+   },
+   "commit_after": "4dd0f734ec405401e0e2cfb0b06259f0eb7189e9"
+  },
+  {
+   "n": 7,
+   "name": "Bằng chứng",
+   "status": "done",
+   "commit_before": "4dd0f734ec405401e0e2cfb0b06259f0eb7189e9",
+   "tokens": 0,
+   "seconds": 25.2,
+   "output": {
+    "results": {
+     "TC-01": {
+      "before": {
+       "expected": "Đăng nhập thành công",
+       "actual": "Đăng nhập thành công",
+       "passed": true
+      },
+      "after": {
+       "expected": "Đăng nhập thành công",
+       "actual": "Đăng nhập thành công",
+       "passed": true
+      }
+     },
+     "TC-02": {
+      "before": {
+       "expected": "Email hoặc mật khẩu không đúng",
+       "actual": "Email hoặc mật khẩu không đúng",
+       "passed": true
+      },
+      "after": {
+       "expected": "Email hoặc mật khẩu không đúng",
+       "actual": "Email hoặc mật khẩu không đúng",
+       "passed": true
+      }
+     },
+     "TC-03": {
+      "before": {
+       "expected": "Tài khoản đã bị khoá\nHãy thử lại sau 15 phút",
+       "actual": "Tài khoản đã bị khoá",
+       "passed": false
+      },
+      "after": {
+       "expected": "Tài khoản đã bị khoá\nHãy thử lại sau 15 phút",
+       "actual": "Tài khoản đã bị khoá\nHãy thử lại sau 15 phút",
+       "passed": true
+      }
+     },
+     "TC-04": {
+      "before": {
+       "expected": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút",
+       "actual": "Tài khoản đang bị khoá",
+       "passed": false
+      },
+      "after": {
+       "expected": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút",
+       "actual": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút",
+       "passed": true
+      }
+     },
+     "TC-05": {
+      "before": {
+       "expected": "Email hoặc mật khẩu không đúng",
+       "actual": "Email hoặc mật khẩu không đúng",
+       "passed": true
+      },
+      "after": {
+       "expected": "Email hoặc mật khẩu không đúng",
+       "actual": "Email hoặc mật khẩu không đúng",
+       "passed": true
+      }
+     },
+     "TC-06": {
+      "before": {
+       "expected": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút",
+       "actual": "Tài khoản đang bị khoá",
+       "passed": false
+      },
+      "after": {
+       "expected": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút",
+       "actual": "Tài khoản đang bị khoá\nHãy thử lại sau 15 phút",
+       "passed": true
+      }
+     },
+     "TC-07": {
+      "before": {
+       "expected": "Đăng nhập thành công",
+       "actual": "Tài khoản đang bị khoá",
+       "passed": false
+      },
+      "after": {
+       "expected": "Đăng nhập thành công",
+       "actual": "Đăng nhập thành công",
+       "passed": true
+      }
+     },
+     "TC-08": {
+      "before": {
+       "expected": "Email hoặc mật khẩu không đúng",
+       "actual": "Tài khoản đang bị khoá",
+       "passed": false
+      },
+      "after": {
+       "expected": "Email hoặc mật khẩu không đúng",
+       "actual": "Email hoặc mật khẩu không đúng",
+       "passed": true
+      }
+     },
+     "TC-09": {
+      "before": {
+       "expected": "Email hoặc mật khẩu không đúng",
+       "actual": "Tài khoản đang bị khoá",
+       "passed": false
+      },
+      "after": {
+       "expected": "Email hoặc mật khẩu không đúng",
+       "actual": "Email hoặc mật khẩu không đúng",
+       "passed": true
+      }
+     }
+    },
+    "images": [
+     "TC-01-before.png",
+     "TC-02-before.png",
+     "TC-03-before.png",
+     "TC-04-before.png",
+     "TC-05-before.png",
+     "TC-06-before.png",
+     "TC-07-before.png",
+     "TC-08-before.png",
+     "TC-09-before.png",
+     "TC-01-after.png",
+     "TC-02-after.png",
+     "TC-03-after.png",
+     "TC-04-after.png",
+     "TC-05-after.png",
+     "TC-06-after.png",
+     "TC-07-after.png",
+     "TC-08-after.png",
+     "TC-09-after.png"
+    ],
+    "caught": [
+     "TC-03",
+     "TC-04",
+     "TC-06",
+     "TC-07",
+     "TC-08",
+     "TC-09"
+    ]
+   },
+   "commit_after": "35182893de7f92d8426ab415eb7c40cf3c3e4115"
+  },
+  {
+   "n": 8,
+   "name": "Review",
+   "status": "done",
+   "commit_before": "35182893de7f92d8426ab415eb7c40cf3c3e4115",
+   "tokens": 26578,
+   "seconds": 26.9,
+   "output": {
+    "verdict": "Đạt. Đọc mã thấy diff đáp ứng R1–R12, không có lỗi chặn. Còn vài điểm nhỏ, một phần đã có từ trước diff. Tôi không chạy được test; kết quả 12 đạt là theo thông tin được cung cấp.",
+    "findings": [
+     {
+      "severity": "thấp",
+      "file": "sample-auth-api/app/auth.py",
+      "comment": "Có từ trước diff: `login` không dùng khoá đồng bộ, trong khi route `def` của FastAPI chạy trên threadpool. Các yêu cầu song song có thể cùng qua bước kiểm `locked_at` và thử quá 5 mật khẩu (R2). Nhánh mở khoá và đặt lại bộ đếm mới thêm cũng ghi vào trạng thái chung này. Nên bọc phần đọc và ghi bằng `threading.Lock`. Chưa có test đồng thời."
+     },
+     {
+      "severity": "thấp",
+      "file": "sample-auth-api/app/auth.py",
+      "comment": "Có từ trước diff: email lạ trả về ngay, không băm và không so sánh, nên thời gian phản hồi khác với sai mật khẩu và có thể lộ email tồn tại (R4). Mật khẩu cũng chỉ băm SHA-256 không salt. R7 vẫn đạt theo câu chữ, nhưng nên dùng KDF như scrypt hoặc argon2. Nếu làm vậy thì phải băm giả cho email lạ, vì chênh lệch thời gian sẽ rõ hơn nhiều."
+     },
+     {
+      "severity": "thấp",
+      "file": "sample-auth-api/docs/security.md",
+      "comment": "R9 đã chấp nhận ngoại lệ (423 và dòng thử lại làm lộ email tồn tại), nhưng security.md dòng 12 vẫn cấm tuyệt đối. Nên ghi ngoại lệ vào tài liệu để lần review sau không coi là vi phạm."
+     },
+     {
+      "severity": "thấp",
+      "file": "sample-auth-api/requirements.txt",
+      "comment": "Test mới cần `pytest` và `httpx` (cho `TestClient`), nhưng requirements chỉ có `fastapi` và `uvicorn`. Cài mới theo file này thì có thể không chạy được test. Nên khai báo thêm, ví dụ trong requirements-dev.txt."
+     },
+     {
+      "severity": "thấp",
+      "file": "sample-auth-api/tests/test_login.py",
+      "comment": "Thiếu vài trường hợp:\n- Sát biên khoá (899 giây vẫn phải khoá); hiện mới thử phút 14 và đúng phút 15.\n- Sau khi tự mở khoá, lần sai thứ 5 phải khoá lại; TC08 dừng ở 4 lần.\n- Diff không có test tự động cho R3/R12 trên sample-web (dòng thử lại hiện khi 423, ẩn ở các trường hợp khác)."
+     },
+     {
+      "severity": "thấp",
+      "file": "sample-auth-api/tests/test_login.py",
+      "comment": "Spec dẫn `overview.md` cho R7 và R8 nhưng repo không có file này, docstring của test cũng ghi vậy. Quy ước tương ứng của R8 nằm ở `docs/coding.md`, của R7 ở `docs/security.md`. Nên sửa lại dẫn nguồn trong spec."
+     }
+    ]
+   },
+   "commit_after": "a8faaa7c6614e1ae4d577fc88cebae856147bb0d"
+  },
+  {
+   "n": 9,
+   "name": "Xuất file",
+   "status": "done",
+   "commit_before": "a8faaa7c6614e1ae4d577fc88cebae856147bb0d",
+   "tokens": 0,
+   "seconds": 1.0,
+   "output": {
+    "applied": false,
+    "diff": "diff.patch",
+    "files": [
+     "report.docx",
+     "test-cases.xlsx"
+    ]
+   },
+   "commit_after": "e00d143a57c211cf4a910d5bd394af2047d6972f"
+  }
+ ]
+}

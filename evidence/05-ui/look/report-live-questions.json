@@ -1,0 +1,236 @@
+{
+ "format": "taste-look/1",
+ "kind": "dashboard",
+ "views": [
+  {
+   "height": 900,
+   "width": 1440,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 473096,
+   "samples": 97,
+   "shape": {
+    "heading": [
+     1,
+     1,
+     7,
+     2
+    ],
+    "media": null,
+    "action": [
+     52,
+     51,
+     46,
+     4
+    ],
+    "rhythm": [],
+    "tones": [
+     5,
+     4,
+     5,
+     4,
+     4,
+     5,
+     4,
+     5,
+     4,
+     6,
+     5,
+     4,
+     5,
+     5,
+     4,
+     6,
+     5,
+     4,
+     5,
+     5,
+     4,
+     5,
+     5,
+     4
+    ],
+    "accent": null
+   },
+   "controls": 31,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 640,
+   "image": "desktop.jpg",
+   "frames": [
+    0
+   ],
+   "elapsedMs": 712
+  },
+  {
+   "height": 844,
+   "width": 390,
+   "reduced": false,
+   "scroll": 1865,
+   "firstBytes": 460245,
+   "samples": 88,
+   "shape": {
+    "heading": [
+     3,
+     0,
+     27,
+     4
+    ],
+    "media": null,
+    "action": [
+     40,
+     1,
+     23,
+     4
+    ],
+    "rhythm": []
+   },
+   "controls": 31,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 241,
+   "image": "phone.jpg",
+   "frames": [
+    0,
+    622,
+    1243,
+    1865
+   ],
+   "elapsedMs": 545
+  },
+  {
+   "height": 768,
+   "width": 1024,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 460245,
+   "samples": 94,
+   "shape": {
+    "heading": [
+     2,
+     1,
+     10,
+     3
+    ],
+    "media": null,
+    "action": [
+     52,
+     52,
+     44,
+     7
+    ],
+    "rhythm": []
+   },
+   "controls": 31,
+   "findings": [
+    {
+     "level": "review",
+     "code": "covered",
+     "where": "div:nth-of-type(2) > fieldset:nth-of-type(2) > div:nth-of-type(1) > button:nth-of-type(3)",
+     "what": "Covered control? Check stacking and pointer events."
+    }
+   ],
+   "counts": {
+    "covered": 1
+   },
+   "inspectMs": 238,
+   "image": "1024x768.jpg",
+   "elapsedMs": 276
+  },
+  {
+   "height": 1024,
+   "width": 768,
+   "reduced": false,
+   "scroll": 1024,
+   "firstBytes": 460245,
+   "samples": 88,
+   "shape": {
+    "heading": [
+     2,
+     0,
+     14,
+     4
+    ],
+    "media": null,
+    "action": [
+     70,
+     1,
+     12,
+     3
+    ],
+    "rhythm": []
+   },
+   "controls": 31,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 162,
+   "image": "768x1024.jpg",
+   "elapsedMs": 221
+  },
+  {
+   "height": 720,
+   "width": 320,
+   "reduced": true,
+   "scroll": 2262,
+   "firstBytes": 460245,
+   "samples": 88,
+   "shape": {
+    "heading": [
+     4,
+     0,
+     33,
+     5
+    ],
+    "media": null,
+    "action": [
+     27,
+     6,
+     28,
+     4
+    ],
+    "rhythm": []
+   },
+   "controls": 31,
+   "findings": [
+    {
+     "level": "review",
+     "code": "reflow",
+     "where": "span near 82px",
+     "what": "With 32px default type, page extends by 142px. Open reflow-32.jpg. Wrap the group before shrinking text."
+    }
+   ],
+   "counts": {
+    "reflow": 1
+   },
+   "inspectMs": 210,
+   "image": "320x720.jpg",
+   "reflow": [
+    {
+     "standard": 16,
+     "root": 16,
+     "extra": 0
+    },
+    {
+     "standard": 20,
+     "root": 20,
+     "extra": 0
+    },
+    {
+     "standard": 32,
+     "root": 32,
+     "extra": 142,
+     "across": {
+      "where": "span near 82px",
+      "y": 82
+     },
+     "image": "reflow-32.jpg"
+    }
+   ],
+   "elapsedMs": 464
+  }
+ ],
+ "readyMs": 671,
+ "sampledMs": 2890,
+ "elapsedMs": 3735,
+ "overview": "overview.jpg"
+}

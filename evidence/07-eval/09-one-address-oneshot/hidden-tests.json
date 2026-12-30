@@ -1,0 +1,13 @@
+{
+ "passed": [
+  "test_ten_failures_block_the_address_even_with_the_right_password",
+  "test_other_addresses_are_not_blocked_and_the_header_does_not_help",
+  "test_nine_failures_do_not_block_and_a_right_password_does_not_clear_them",
+  "test_the_block_runs_from_the_tenth_failure",
+  "test_blocked_tries_do_not_extend_the_block",
+  "test_failures_more_than_10_minutes_apart_do_not_add_up",
+  "UI-01",
+  "UI-02"
+ ],
+ "failed": []
+}

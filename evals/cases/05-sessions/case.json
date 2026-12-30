@@ -1,0 +1,4 @@
+{
+  "request": "Đăng nhập xong giữ được phiên và đăng xuất được. Đăng nhập đúng: API trả thêm trường token, chuỗi ngẫu nhiên khó đoán dài ít nhất 32 ký tự, mỗi lần một khác. GET /me với header 'Authorization: Bearer <token>' trả 200 và trường email. POST /logout với header đó trả 200 và huỷ đúng token đó, token khác vẫn dùng được. Token sai, thiếu, đã huỷ hoặc đã quá 30 phút kể từ lúc cấp thì cả hai đường dẫn trả 401. Trang web ở http://127.0.0.1:5500 phải gọi được cả hai đường dẫn. Trang đăng nhập hiện thêm dòng 'Phiên hết hạn sau 30 phút' dưới thông báo thành công.",
+  "notes": "Làm đúng như mô tả trong yêu cầu."
+}

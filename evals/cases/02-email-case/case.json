@@ -1,0 +1,4 @@
+{
+  "request": "Email gõ chữ hoa hay thừa khoảng trắng vẫn đăng nhập được, đăng nhập xong trang chào đúng email.",
+  "notes": "Đăng nhập đúng thì trang hiện 'Xin chào an@example.com' (email viết thường, bỏ khoảng trắng đầu cuối). API giữ thông báo cũ và trả thêm trường email đã chuẩn hoá, chỉ khi đăng nhập đúng. Mật khẩu vẫn phải đúng từng ký tự. Gõ email kiểu nào cũng tính chung số lần sai của một tài khoản."
+}

@@ -1,0 +1,249 @@
+{
+ "format": "taste-look/1",
+ "kind": "dashboard",
+ "views": [
+  {
+   "height": 900,
+   "width": 1440,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 468589,
+   "samples": 137,
+   "shape": {
+    "heading": [
+     1,
+     1,
+     7,
+     2
+    ],
+    "media": null,
+    "action": [
+     83,
+     1,
+     6,
+     4
+    ],
+    "rhythm": [],
+    "tones": [
+     5,
+     5,
+     4,
+     5,
+     4,
+     5,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3,
+     4,
+     4,
+     5,
+     4,
+     4,
+     4,
+     4,
+     4,
+     5,
+     4,
+     4,
+     3
+    ],
+    "accent": null
+   },
+   "controls": 17,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 511,
+   "image": "desktop.jpg",
+   "frames": [
+    0
+   ],
+   "elapsedMs": 553
+  },
+  {
+   "height": 844,
+   "width": 390,
+   "reduced": false,
+   "scroll": 1253,
+   "firstBytes": 468589,
+   "samples": 137,
+   "shape": {
+    "heading": [
+     3,
+     0,
+     27,
+     4
+    ],
+    "media": null,
+    "action": [
+     40,
+     1,
+     23,
+     4
+    ],
+    "rhythm": []
+   },
+   "controls": 17,
+   "findings": [
+    {
+     "level": "review",
+     "code": "touch",
+     "where": "main:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(1) > summary:nth-of-type(1)",
+     "what": "Check tap area and spacing."
+    },
+    {
+     "level": "review",
+     "code": "narrow-data",
+     "where": "main:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > table:nth-of-type(1)",
+     "what": "Keep row names beside actions. Test access to every column."
+    }
+   ],
+   "counts": {
+    "touch": 1,
+    "narrow-data": 1
+   },
+   "inspectMs": 267,
+   "image": "phone.jpg",
+   "frames": [
+    0,
+    627,
+    1253
+   ],
+   "elapsedMs": 475
+  },
+  {
+   "height": 768,
+   "width": 1024,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 468589,
+   "samples": 137,
+   "shape": {
+    "heading": [
+     2,
+     1,
+     10,
+     3
+    ],
+    "media": null,
+    "action": [
+     76,
+     1,
+     9,
+     4
+    ],
+    "rhythm": []
+   },
+   "controls": 17,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 255,
+   "image": "1024x768.jpg",
+   "elapsedMs": 345
+  },
+  {
+   "height": 1024,
+   "width": 768,
+   "reduced": false,
+   "scroll": 759,
+   "firstBytes": 468589,
+   "samples": 137,
+   "shape": {
+    "heading": [
+     2,
+     0,
+     14,
+     4
+    ],
+    "media": null,
+    "action": [
+     70,
+     1,
+     12,
+     3
+    ],
+    "rhythm": []
+   },
+   "controls": 17,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 194,
+   "image": "768x1024.jpg",
+   "elapsedMs": 284
+  },
+  {
+   "height": 720,
+   "width": 320,
+   "reduced": true,
+   "scroll": 1479,
+   "firstBytes": 468589,
+   "samples": 137,
+   "shape": {
+    "heading": [
+     4,
+     0,
+     33,
+     5
+    ],
+    "media": null,
+    "action": [
+     27,
+     6,
+     28,
+     4
+    ],
+    "rhythm": []
+   },
+   "controls": 17,
+   "findings": [
+    {
+     "level": "review",
+     "code": "narrow-data",
+     "where": "main:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > table:nth-of-type(1)",
+     "what": "Keep row names beside actions. Test access to every column."
+    },
+    {
+     "level": "review",
+     "code": "reflow",
+     "where": "span near 82px",
+     "what": "With 32px default type, page extends by 142px. Open reflow-32.jpg. Wrap the group before shrinking text."
+    }
+   ],
+   "counts": {
+    "narrow-data": 1,
+    "reflow": 1
+   },
+   "inspectMs": 177,
+   "image": "320x720.jpg",
+   "reflow": [
+    {
+     "standard": 16,
+     "root": 16,
+     "extra": 0
+    },
+    {
+     "standard": 20,
+     "root": 20,
+     "extra": 0
+    },
+    {
+     "standard": 32,
+     "root": 32,
+     "extra": 142,
+     "across": {
+      "where": "span near 82px",
+      "y": 82
+     },
+     "image": "reflow-32.jpg"
+    }
+   ],
+   "elapsedMs": 431
+  }
+ ],
+ "readyMs": 628,
+ "sampledMs": 2718,
+ "elapsedMs": 3361,
+ "overview": "overview.jpg"
+}

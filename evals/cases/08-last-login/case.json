@@ -1,0 +1,4 @@
+{
+  "request": "Cho người dùng biết lần đăng nhập trước và có ai dò mật khẩu không. Đăng nhập đúng: API trả thêm last_login là thời điểm (giây epoch theo đồng hồ của app) của lần đăng nhập đúng trước đó, null nếu là lần đầu, và failed_since là số lần nhập sai kể từ lần đăng nhập đúng trước đó. Khi failed_since lớn hơn 0, trang hiện thêm dòng 'Có N lần đăng nhập sai kể từ lần trước' dưới thông báo. Đăng nhập sai không trả hai trường này. Cách khoá giữ nguyên như hiện tại: đăng nhập đúng không xoá số lần sai dùng để khoá.",
+  "notes": "Làm đúng như mô tả trong yêu cầu."
+}

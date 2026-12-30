@@ -1,0 +1,256 @@
+{
+ "format": "taste-look/1",
+ "kind": "dashboard",
+ "views": [
+  {
+   "height": 900,
+   "width": 1440,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 495882,
+   "samples": 105,
+   "shape": {
+    "heading": [
+     1,
+     1,
+     7,
+     2
+    ],
+    "media": null,
+    "action": [
+     50,
+     37,
+     15,
+     24
+    ],
+    "rhythm": [],
+    "tones": [
+     5,
+     5,
+     5,
+     5,
+     4,
+     5,
+     14,
+     15,
+     14,
+     14,
+     15,
+     13,
+     19,
+     22,
+     9,
+     9,
+     9,
+     8,
+     9,
+     10,
+     3,
+     3,
+     3,
+     3
+    ],
+    "accent": null
+   },
+   "controls": 27,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 519,
+   "image": "desktop.jpg",
+   "frames": [
+    0
+   ],
+   "elapsedMs": 606
+  },
+  {
+   "height": 844,
+   "width": 390,
+   "reduced": false,
+   "scroll": 4827,
+   "firstBytes": 555617,
+   "samples": 105,
+   "shape": {
+    "heading": [
+     3,
+     0,
+     27,
+     4
+    ],
+    "media": [
+     8,
+     77,
+     85,
+     29
+    ],
+    "action": [
+     7,
+     77,
+     85,
+     33
+    ],
+    "rhythm": []
+   },
+   "controls": 27,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 199,
+   "image": "phone.jpg",
+   "frames": [
+    0,
+    896,
+    1792,
+    2689,
+    3585,
+    4827
+   ],
+   "elapsedMs": 638
+  },
+  {
+   "height": 768,
+   "width": 1024,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 495882,
+   "samples": 105,
+   "shape": {
+    "heading": [
+     2,
+     1,
+     10,
+     3
+    ],
+    "media": [
+     4,
+     47,
+     22,
+     22
+    ],
+    "action": [
+     4,
+     47,
+     22,
+     29
+    ],
+    "rhythm": []
+   },
+   "controls": 27,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 351,
+   "image": "1024x768.jpg",
+   "elapsedMs": 411
+  },
+  {
+   "height": 1024,
+   "width": 768,
+   "reduced": false,
+   "scroll": 1114,
+   "firstBytes": 495882,
+   "samples": 105,
+   "shape": {
+    "heading": [
+     2,
+     0,
+     14,
+     4
+    ],
+    "media": [
+     4,
+     57,
+     30,
+     17
+    ],
+    "action": [
+     4,
+     57,
+     30,
+     22
+    ],
+    "rhythm": []
+   },
+   "controls": 27,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 246,
+   "image": "768x1024.jpg",
+   "elapsedMs": 335
+  },
+  {
+   "height": 720,
+   "width": 320,
+   "reduced": true,
+   "scroll": 4317,
+   "firstBytes": 513243,
+   "samples": 105,
+   "shape": {
+    "heading": [
+     4,
+     0,
+     33,
+     5
+    ],
+    "media": null,
+    "action": [
+     9,
+     96,
+     82,
+     34
+    ],
+    "rhythm": []
+   },
+   "controls": 27,
+   "findings": [
+    {
+     "level": "review",
+     "code": "narrow-data",
+     "where": "div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > table:nth-of-type(1)",
+     "what": "Keep row names beside actions. Test access to every column."
+    },
+    {
+     "level": "review",
+     "code": "reflow",
+     "where": "a near 5399px",
+     "what": "With 20px default type, page extends by 28px. Open reflow-20.jpg. Wrap the group before shrinking text."
+    }
+   ],
+   "counts": {
+    "narrow-data": 1,
+    "reflow": 2
+   },
+   "inspectMs": 253,
+   "image": "320x720.jpg",
+   "reflow": [
+    {
+     "standard": 16,
+     "root": 16,
+     "extra": 0
+    },
+    {
+     "standard": 20,
+     "root": 20,
+     "extra": 28,
+     "across": {
+      "where": "a near 5399px",
+      "y": 5399
+     },
+     "image": "reflow-20.jpg"
+    },
+    {
+     "standard": 32,
+     "root": 32,
+     "extra": 235,
+     "across": {
+      "where": "span near 82px",
+      "y": 82
+     },
+     "image": "reflow-32.jpg"
+    }
+   ],
+   "elapsedMs": 583
+  }
+ ],
+ "readyMs": 653,
+ "sampledMs": 3227,
+ "elapsedMs": 3783,
+ "overview": "overview.jpg"
+}

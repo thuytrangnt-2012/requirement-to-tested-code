@@ -1,0 +1,4 @@
+{
+  "request": "Chặn một máy thử mật khẩu của nhiều tài khoản khi đăng nhập. Nếu một địa chỉ IP nhập sai 10 lần (mọi email cộng lại, kể cả email lạ) trong 10 phút, thì trong 10 phút kể từ lần sai thứ 10, mọi lần đăng nhập từ IP đó trả 429 'Quá nhiều lần thử từ địa chỉ này', kể cả khi đúng mật khẩu. Lần bị chặn không tính thêm và không kéo dài thời gian chặn. IP lấy từ kết nối thật, không tin header X-Forwarded-For. Đăng nhập đúng không xoá số đếm. Luật khoá tài khoản giữ nguyên. Trang đăng nhập hiện đúng thông báo đó.",
+  "notes": "Làm đúng như mô tả trong yêu cầu."
+}

@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+/* the dark: variant of the shadcn components follows the theme button, not the operating system */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* the mockup's palette, put into the variables the shadcn components use */
+:root {
+  color-scheme: light;
+  --background: #f5f6f7;
+  --foreground: #17191c;
+  --card: #ffffff;
+  --card-foreground: #17191c;
+  --popover: #ffffff;
+  --popover-foreground: #17191c;
+  --primary: #1f5fbf;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f3;
+  --secondary-foreground: #17191c;
+  --muted: #eef0f3;
+  --muted-foreground: #5b616b;
+  --accent: #e7effb;
+  --accent-foreground: #1f5fbf;
+  --destructive: #b3261e;
+  --border: #dfe2e6;
+  --input: #dfe2e6;
+  --ring: #1f5fbf;
+  --radius: 0.5rem;
+  --ok: #157a41;
+  --ok-soft: #e5f3ea;
+  --bad: #b3261e;
+  --bad-soft: #fbeae9;
+  --you: #8a5a00;
+  --you-soft: #fdf0d5;
+  --idle: #b4bac4;
+  /* orange of the starburst icon: for strokes, and a darker one for small text */
+  --spark: #d97757;
+  --spark-text: #a4492a;
+  --spark-soft: #fbede7;
+  /* links between nodes */
+  --link-done: #156b3d;
+  --link-idle: #cbd5e1;
+  --link-error: #dc2626;
+  --link-glint: #86efac;
+  /* running */
+  --link-run: #0284c7;
+  --run-soft: #e0f2fe;
+  --run-text: #0369a1;
+  --code: #f7f8f9;
+}
+
+/* the mockup's hues with light and dark swapped; main text keeps enough contrast on the dark background */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #101215;
+  --foreground: #e7e9ec;
+  --card: #181b1f;
+  --card-foreground: #e7e9ec;
+  --popover: #1e2227;
+  --popover-foreground: #e7e9ec;
+  --primary: #7aa9f0;
+  --primary-foreground: #0d1420;
+  --secondary: #252a31;
+  --secondary-foreground: #e7e9ec;
+  --muted: #252a31;
+  --muted-foreground: #a3aab5;
+  --accent: #1c2b45;
+  --accent-foreground: #a8c8f8;
+  --destructive: #f0857c;
+  --border: #31363e;
+  --input: #3a404a;
+  --ring: #7aa9f0;
+  --ok: #5fc98c;
+  --ok-soft: #152e20;
+  --bad: #f0857c;
+  --bad-soft: #3b1d1b;
+  --you: #e4b65a;
+  --you-soft: #352811;
+  --idle: #565e6a;
+  --spark: #e58a6a;
+  --spark-text: #f2a78b;
+  --spark-soft: #35221b;
+  --link-done: #3fae72;
+  --link-idle: #3d4550;
+  --link-error: #f0645c;
+  --link-glint: #d6fbe4;
+  --link-run: #1d9be0;
+  --run-soft: #0f2a40;
+  --run-text: #7cc7f5;
+  --code: #121417;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-you: var(--you);
+  --color-you-soft: var(--you-soft);
+  --color-idle: var(--idle);
+  --color-spark: var(--spark);
+  --color-spark-text: var(--spark-text);
+  --color-spark-soft: var(--spark-soft);
+  --color-link-done: var(--link-done);
+  --color-link-idle: var(--link-idle);
+  --color-link-error: var(--link-error);
+  --color-link-glint: var(--link-glint);
+  --color-link-run: var(--link-run);
+  --color-run-soft: var(--run-soft);
+  --color-run-text: var(--run-text);
+  --color-code: var(--code);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --font-sans: "Segoe UI", system-ui, Arial, sans-serif;
+  --font-mono: Consolas, "Cascadia Mono", monospace;
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html, body, #root { height: 100%; }
+  body { background: var(--background); color: var(--foreground); font: 14px/1.45 var(--font-sans); }
+  button:not(:disabled), [role="button"], select, summary { cursor: pointer; }
+}
+
+/* running: a ring spreading out, a spinning burst, blinking text, a line flowing towards the current step */
+@keyframes ring { to { transform: rotate(360deg); } }
+@keyframes burst { 0% { transform: rotate(0) scale(0.8); } 50% { transform: rotate(180deg) scale(1.12); } 100% { transform: rotate(360deg) scale(0.8); } }
+@keyframes blink { 50% { opacity: 0.45; } }
+@keyframes dash { to { stroke-dashoffset: -12; } }
+@keyframes sweep { from { stroke-dashoffset: 28; } to { stroke-dashoffset: -100; } }
+@keyframes chip { 50% { border-color: var(--border); box-shadow: 0 0 0 3px var(--run-soft); } }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

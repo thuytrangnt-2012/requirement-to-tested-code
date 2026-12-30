@@ -1,0 +1,4 @@
+{
+  "request": "Đăng nhập bằng email và mật khẩu, khoá lần sau lâu hơn lần trước. Sai 5 lần liên tiếp thì khoá. Lần khoá đầu tự mở sau 15 phút, lần thứ hai sau 30 phút, từ lần thứ ba trở đi sau 60 phút. Sau khi tự mở, phải sai đủ 5 lần nữa mới khoá tiếp. Đăng nhập đúng thì số lần sai và số lần đã khoá đều về 0. Thử trong lúc đang khoá không kéo dài thời gian khoá và không tính vào lần sau. Email lạ không bị khoá.",
+  "notes": "Làm đúng như mô tả trong yêu cầu."
+}

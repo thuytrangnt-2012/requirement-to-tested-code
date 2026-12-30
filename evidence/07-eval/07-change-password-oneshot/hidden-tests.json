@@ -1,0 +1,11 @@
+{
+ "passed": [
+  "test_the_new_password_replaces_the_old_one",
+  "test_a_weak_or_unchanged_password_is_refused",
+  "test_a_wrong_old_password_and_an_unknown_email_look_the_same",
+  "test_wrong_old_passwords_lock_the_account",
+  "test_failed_logins_and_failed_changes_count_together",
+  "test_a_locked_account_cannot_change_its_password"
+ ],
+ "failed": []
+}

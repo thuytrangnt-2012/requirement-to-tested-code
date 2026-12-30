@@ -1,0 +1,12 @@
+{
+ "passed": [
+  "test_remaining_shows_only_when_two_or_one_tries_are_left",
+  "test_an_unknown_email_answers_exactly_like_a_real_one",
+  "test_the_account_is_locked_after_five",
+  "test_a_right_password_starts_the_count_again",
+  "UI-01",
+  "UI-02",
+  "UI-03"
+ ],
+ "failed": []
+}

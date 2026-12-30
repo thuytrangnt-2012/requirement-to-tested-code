@@ -1,0 +1,20 @@
+[
+ {"id": "TC-01", "requirement": "R1", "scenario": "Email và mật khẩu đúng", "message": "Đăng nhập thành công",
+  "steps": [{"action": "login", "email": "an@example.com", "password": "Demo-pass-1", "times": 1}]},
+ {"id": "TC-02", "requirement": "R3", "scenario": "Email không tồn tại", "message": "Email hoặc mật khẩu không đúng",
+  "steps": [{"action": "login", "email": "khong-co@example.com", "password": "sai-mat-khau", "times": 1}]},
+ {"id": "TC-03", "requirement": "R2", "scenario": "Sai lần thứ 5", "message": "Tài khoản đã bị khoá",
+  "steps": [{"action": "login", "email": "an@example.com", "password": "sai-mat-khau", "times": 5}]},
+ {"id": "TC-04", "requirement": "R4", "scenario": "Mật khẩu đúng sau 15 phút", "message": "Đăng nhập thành công",
+  "steps": [{"action": "login", "email": "an@example.com", "password": "sai-mat-khau", "times": 5},
+            {"action": "advance", "minutes": 15},
+            {"action": "login", "email": "an@example.com", "password": "Demo-pass-1", "times": 1}]},
+ {"id": "TC-05", "requirement": "R5", "scenario": "Sai 4 lần, đúng 1 lần, sai 1 lần",
+  "message": "Email hoặc mật khẩu không đúng",
+  "steps": [{"action": "login", "email": "an@example.com", "password": "sai-mat-khau", "times": 4},
+            {"action": "login", "email": "an@example.com", "password": "Demo-pass-1", "times": 1},
+            {"action": "login", "email": "an@example.com", "password": "sai-mat-khau", "times": 1}]},
+ {"id": "TC-06", "requirement": "R2", "scenario": "Mật khẩu đúng khi đang khoá", "message": "Tài khoản đang bị khoá",
+  "steps": [{"action": "login", "email": "an@example.com", "password": "sai-mat-khau", "times": 5},
+            {"action": "login", "email": "an@example.com", "password": "Demo-pass-1", "times": 1}]}
+]

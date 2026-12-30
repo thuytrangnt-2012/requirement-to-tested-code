@@ -1,0 +1,100 @@
+diff --git a/sample-auth-api/app/auth.py b/sample-auth-api/app/auth.py
+index 5b2ec8e..be407cd 100644
+--- a/sample-auth-api/app/auth.py
++++ b/sample-auth-api/app/auth.py
+@@ -21,6 +21,8 @@ class User:
+     password_hash: str
+     failed: int = 0
+     locked_at: float | None = None
++    last_login: float | None = None
++    failed_since: int = 0
+ 
+ 
+ class AuthService:
+@@ -33,16 +35,20 @@ class AuthService:
+         self.users[email] = User(email, hash_password(password))
+ 
+     def login(self, email, password):
+-        """Trả về (mã HTTP, thông báo)."""
++        """Trả về (mã HTTP, thông báo, dữ liệu thêm khi đăng nhập đúng)."""
+         user = self.users.get(email)
+         if user is None:
+-            return 401, INVALID
++            return 401, INVALID, {}
+         if user.locked_at is not None:
+-            return 423, STILL_LOCKED
++            return 423, STILL_LOCKED, {}
+         if hmac.compare_digest(user.password_hash, hash_password(password)):
+-            return 200, OK
++            info = {"last_login": user.last_login, "failed_since": user.failed_since}
++            user.last_login = self.clock()
++            user.failed_since = 0
++            return 200, OK, info
+         user.failed += 1
++        user.failed_since += 1
+         if user.failed >= MAX_FAILED:
+             user.locked_at = self.clock()
+-            return 423, LOCKED
+-        return 401, INVALID
++            return 423, LOCKED, {}
++        return 401, INVALID, {}
+diff --git a/sample-auth-api/app/main.py b/sample-auth-api/app/main.py
+index 440ab11..460b838 100644
+--- a/sample-auth-api/app/main.py
++++ b/sample-auth-api/app/main.py
+@@ -24,8 +24,8 @@ def create_app(clock=time.time):
+ 
+     @app.post("/login")
+     def login(body: Credentials):
+-        status, message = auth.login(body.email, body.password)
+-        return JSONResponse({"message": message}, status_code=status)
++        status, message, info = auth.login(body.email, body.password)
++        return JSONResponse({"message": message, **info}, status_code=status)
+ 
+     return app
+ 
+diff --git a/sample-web/index.html b/sample-web/index.html
+index 3a9a117..1a6945f 100644
+--- a/sample-web/index.html
++++ b/sample-web/index.html
+@@ -12,6 +12,7 @@
+   button{margin-top:10px;width:100%;padding:8px;border:0;border-radius:6px;background:#17191c;color:#fff;font:inherit;font-weight:600}
+   #msg{min-height:40px;margin-top:8px;font-weight:600}
+   #msg.ok{color:#157a41}#msg.no{color:#b3261e}
++  #failed{color:#b3261e}
+ </style>
+ </head>
+ <body>
+@@ -22,6 +23,7 @@
+   <button id="submit" type="submit">Đăng nhập</button>
+ </form>
+ <div id="msg" role="status"></div>
++<div id="failed" role="status"></div>
+ <script src="login.js"></script>
+ </body>
+ </html>
+diff --git a/sample-web/login.js b/sample-web/login.js
+index b942fa0..6819cb0 100644
+--- a/sample-web/login.js
++++ b/sample-web/login.js
+@@ -2,9 +2,10 @@
+ const API = window.API_URL || 'http://127.0.0.1:8000';
+ const $ = id => document.getElementById(id);
+ 
+-function show(text, ok) {
++function show(text, ok, failedSince) {
+   $('msg').textContent = text;
+   $('msg').className = ok ? 'ok' : 'no';
++  $('failed').textContent = failedSince > 0 ? `Có ${failedSince} lần đăng nhập sai kể từ lần trước` : '';
+ }
+ 
+ $('form').addEventListener('submit', async event => {
+@@ -17,7 +18,7 @@ $('form').addEventListener('submit', async event => {
+       body: JSON.stringify({email: $('email').value, password: $('password').value}),
+     });
+     const body = await response.json();
+-    show(body.message, response.ok);
++    show(body.message, response.ok, body.failed_since);
+   } catch {
+     show('Không kết nối được máy chủ', false);
+   }
