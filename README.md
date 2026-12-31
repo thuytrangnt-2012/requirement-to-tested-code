@@ -78,6 +78,56 @@ python -m app.main --replay tests/fixtures/login.json
 python -m app.run "Log in with email and password, lock the account after 5 wrong passwords." --replay tests/fixtures/login.json
 ```
 
+## Switching account when a usage limit is reached
+
+The app has no account of its own. Every model call starts `claude`, which uses whatever account is signed in on that
+machine. To change account, sign in again with that tool and continue the run. The web server does not need a restart.
+
+### 1. Check which limit stopped the run
+
+| Reason shown | What it is | What to do |
+|---|---|---|
+| `model_error: ... You've hit your ... limit · resets <time>` | the usage limit of the account | wait for the reset, or switch account |
+| `token_budget` or `step_token_budget` | the token cap set for this run | raise the cap and resume; switching does not help |
+
+### 2. Switch account
+
+In PowerShell. If `claude` is not found, it is usually not on `PATH`: write
+`& "$env:USERPROFILE\.local\bin\claude.exe"` in place of `claude`.
+
+See who is signed in:
+
+```powershell
+claude auth status --text
+```
+
+Sign in with the other account:
+
+```powershell
+claude auth login
+```
+
+A browser page opens. If the browser is still signed in to the old account on claude.ai, sign out there first or open
+the link in a private window. Then run `claude auth status --text` again to confirm the change.
+
+### 3. Continue the run
+
+In the web interface, press **Resume** (**Chạy tiếp**). On the command line:
+
+```powershell
+python -m app.run --run <id>
+```
+
+### What to expect
+
+- Finished steps are kept. The stopped step starts again from its beginning, with the copy of the repos reset to that
+  point.
+- Tokens already spent still count in the run total. If the run then stops at its cap, raise it with `--max-tokens`
+  or in the settings tab.
+- The new sign-in applies to everything on the machine that uses `claude`, not only this app. Switch back the same way.
+- An evaluation (`python -m app.eval`) stopped by a limit records nothing for the unfinished arm. Run the missing
+  cases again with `--case`.
+
 ## Demo
 
 1. `python -m app.main`, open the page, type: `Đăng nhập bằng email và mật khẩu, khoá tài khoản sau 5 lần nhập sai.`
