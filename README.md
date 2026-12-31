@@ -168,6 +168,8 @@ through two MCP servers (`repo` and `playwright`) after checking permission.
 | apply the diff to the original repos | ask |
 | delete, deploy | deny |
 
+- A run stops after 30 minutes of work; the time spent waiting for your answers does not count. Resuming gives it
+  that long again. On the command line `--max-minutes` changes it.
 - At most 20 turns per agent. The same call with the same arguments a third time stops the agent.
 - The token limit is checked before each call from an estimate, and added up after it. The command line tool cannot
   cap a single call, so one call can go over.

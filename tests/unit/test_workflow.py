@@ -53,6 +53,17 @@ def test_runs_all_ten_steps_and_tests_pass(full_run):
     assert (run_dir / "diff.patch").read_text(encoding="utf-8").count("LOCK_SECONDS") >= 1
 
 
+def test_a_run_out_of_time_stops_and_can_be_continued(tmp_path):
+    workflow = Workflow(tmp_path / "run", replay(FIXTURE), answers())
+    workflow.create(REQUEST, ROOT / "samples", max_seconds=0)
+    state = workflow.run()
+    assert state["status"] == "stopped" and state["reason"].startswith("time_limit:")
+    assert state["next_step"] == 0 and state["tokens"] == 0
+
+    workflow.state["max_seconds"] = 1800
+    assert workflow.run()["status"] == "done", workflow.state["reason"]
+
+
 def test_token_total_matches_trace(full_run):
     _, _, state, events = full_run
     calls = [e for e in events if e["kind"] == "model"]

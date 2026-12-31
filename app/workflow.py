@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import export, guard, orchestrator, rag, skills
-from .agent import READ_TOOLS, TEXT, Agent, Budget, Stop, Toolbox, tool
+from .agent import MAX_SECONDS, READ_TOOLS, TEXT, Agent, Budget, Stop, Toolbox, tool
 from .gitcmd import commit_all, git, git_bytes, reset_to
 from .mcp.client import PlaywrightClient, RepoClient
 from .trace import Trace
@@ -101,10 +101,10 @@ class Workflow:
         self.record_lock = threading.Lock()
 
     # ---------- state ----------
-    def create(self, request, origin, max_tokens=DEFAULT_MAX_TOKENS, config=None):
+    def create(self, request, origin, max_tokens=DEFAULT_MAX_TOKENS, config=None, max_seconds=MAX_SECONDS):
         self.run_dir.mkdir(parents=True)
         self.state = {"run_id": self.run_dir.name, "request": request, "origin": str(origin), "status": "new",
-                      "reason": "", "next_step": 0, "tokens": 0, "max_tokens": max_tokens, "base": None,
+                      "reason": "", "next_step": 0, "tokens": 0, "max_tokens": max_tokens, "max_seconds": max_seconds, "base": None,
                       "config": config or DEFAULT_CONFIG, "steps": []}
         self.save()
 
@@ -143,7 +143,8 @@ class Workflow:
             raise ValueError(f"you can only rerun from step 1 to {last}" if last else "no step to rerun yet")
         if start >= len(STEPS):
             return state
-        self.budget = Budget(state["max_tokens"], state["tokens"], self.cancelled)
+        self.budget = Budget(state["max_tokens"], state["tokens"], self.cancelled,
+                             state.get("max_seconds", MAX_SECONDS))
         self.trace = Trace(self.run_dir / "trace.jsonl", state["run_id"], [self.on_event, *self.listeners])
         self.trace.emit("run_start", what=f"running from step {start}: {STEPS[start]}", request=state["request"],
                         total_tokens=self.budget.used)
@@ -157,6 +158,7 @@ class Workflow:
             for n in range(start, len(STEPS)):
                 if self.cancelled():
                     raise Stop("paused", "paused by the user")
+                self.budget.check_time()
                 self.run_step(n)
             state["status"] = "done"
         except Stop as stop:
@@ -233,7 +235,9 @@ class Workflow:
         self.trace.emit("ask", what=what, question=question, data=data)
         asked = time.monotonic()
         answer = self.ask(question)
-        self.waited += time.monotonic() - asked
+        waited = time.monotonic() - asked
+        self.waited += waited
+        self.budget.idle += waited
         if answer is None:
             if self.cancelled():
                 raise Stop("paused", "paused by the user")

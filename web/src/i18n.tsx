@@ -107,7 +107,7 @@ const DICT = {
   sig_repos: ['Số repo phải xét', 'Repos to consider'], sig_sensitive: ['Vùng nhạy cảm (đăng nhập, mật khẩu, tiền, quyền)', 'Sensitive area (login, password, money, permissions)'],
   sig_behaviours: ['Số ý trong yêu cầu', 'Clauses in the request'], sig_tests: ['Đã có test', 'Has tests'], sig_files: ['Số file mã nguồn', 'Source files'],
   limits: ['Giới hạn do code giữ', 'Limits enforced by code'], limit: ['Giới hạn', 'Limit'], value: ['Giá trị', 'Value'],
-  lTurns: ['Lượt model tối đa mỗi agent', 'Max model turns per agent'], lSame: ['Cùng một lệnh bao nhiêu lần thì dừng', 'Identical call that stops the agent'],
+  lMinutes: ['Số phút chạy tối đa mỗi lần', 'Max minutes per start'], lTurns: ['Lượt model tối đa mỗi agent', 'Max model turns per agent'], lSame: ['Cùng một lệnh bao nhiêu lần thì dừng', 'Identical call that stops the agent'],
   lFixes: ['Giao lại để tự sửa tối đa', 'Max hand-backs'], lModel: ['Số lần thử gọi model', 'Model call attempts'],
 
   mcpTitle: ['MCP server đã kết nối: repo (stdio), playwright (stdio)', 'Connected MCP servers: repo (stdio), playwright (stdio)'],

@@ -38,7 +38,7 @@ const OFFLINE: Meta = {
   steps: Array(10).fill(''), roles: ROLES, models: { 'claude-sonnet-5-6': 'Sonnet 5.6' }, efforts: ['medium'],
   config: Object.fromEntries(ROLES.map((role) => [role, { model: 'claude-sonnet-5-6', effort: 'medium' }])),
   max_tokens: 200000, tools: [], skills: [],
-  limits: { turns: 20, same_call: 3, fixes: 2, workers: 3, depth: 1, model: 3, output: 2, tool: 2 }, repos: ['sample-auth-api', 'sample-web'], docs: [],
+  limits: { minutes: 30, turns: 20, same_call: 3, fixes: 2, workers: 3, depth: 1, model: 3, output: 2, tool: 2 }, repos: ['sample-auth-api', 'sample-web'], docs: [],
 }
 
 export default function App() {

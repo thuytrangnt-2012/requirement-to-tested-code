@@ -1,4 +1,4 @@
-"""The model/tool loop and its limits: turns, token budget, repeated calls, retries."""
+"""The model/tool loop and its limits: turns, token and time budget, repeated calls, retries."""
 import json
 import subprocess
 import threading
@@ -12,6 +12,7 @@ SAME_CALL_LIMIT = 3  # stop when the exact same call is requested a 3rd time
 # maximum attempts: model call 3, badly shaped model result 2, broken tool transport 2
 TRIES = {"model": 3, "output": 2, "tool": 2}
 OUTPUT_RESERVE = 1500  # tokens set aside for the answer when estimating a call beforehand
+MAX_SECONDS = 1800  # working time of one start or resume; waiting for a person does not count
 
 
 class Stop(Exception):
@@ -21,20 +22,29 @@ class Stop(Exception):
 
 
 class Budget:
-    """Token cap for the whole run, optional cap for the current step, and the pause request."""
+    """Token cap for the whole run, optional cap for the current step, time limit and the pause request."""
 
-    def __init__(self, max_tokens, used=0, cancelled=lambda: False):
+    def __init__(self, max_tokens, used=0, cancelled=lambda: False, max_seconds=MAX_SECONDS, clock=time.monotonic):
         self.max_tokens, self.used, self.cancelled = max_tokens, used, cancelled
+        self.max_seconds, self.clock, self.started, self.idle = max_seconds, clock, clock(), 0.0
         self.step_limit, self.step_start = None, used
         self.reserved, self.lock = 0, threading.Lock()  # tokens of calls in flight, real number not known yet
 
     def start_step(self, limit=None):
         self.step_limit, self.step_start = limit, self.used
 
+    def seconds_left(self):
+        return self.max_seconds - (self.clock() - self.started - self.idle)
+
+    def check_time(self):
+        if self.seconds_left() <= 0:
+            raise Stop("time_limit", f"worked for more than {self.max_seconds} seconds")
+
     def check(self, need):
         """Called before every model call: stop before going over, not after."""
         if self.cancelled():
             raise Stop("paused", "paused by the user")
+        self.check_time()
         held = self.used + self.reserved
         if held + need > self.max_tokens:
             raise Stop("token_budget", f"used {held}, the next call needs about {need}, limit {self.max_tokens}")
@@ -135,7 +145,8 @@ class Agent:
             self.budget.reserve(need)
             started = time.monotonic()
             try:
-                reply = self.model(messages, self.budget.max_tokens - self.budget.used, self.timeout)
+                reply = self.model(messages, self.budget.max_tokens - self.budget.used,
+                                   min(self.timeout, max(1, self.budget.seconds_left())))
             except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
                 text = "timed out" if isinstance(error, subprocess.TimeoutExpired) else str(error)[:300]
                 self.trace.emit("model", self.actor, error=text, attempt=attempt, tokens=0,

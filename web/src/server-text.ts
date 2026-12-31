@@ -20,6 +20,7 @@ const RULES: Rule[] = [
   exact('interrupted by the user', 'người dùng ngắt'),
   [/^used (\d+), the next call needs about (\d+), limit (\d+)$/, (used, need, cap) => `đã dùng ${used}, lượt kế cần chừng ${need}, trần ${cap}`],
   [/^this step used (\d+), the next call needs about (\d+), step limit (\d+)$/, (used, need, cap) => `bước này đã dùng ${used}, lượt kế cần chừng ${need}, trần của bước ${cap}`],
+  [/^worked for more than (\d+) seconds$/, (n) => `đã chạy quá ${n} giây`],
   [/^(\S+) used up its (\d+) turns$/, (who, n) => `${who} hết ${n} lượt`],
   exact('the answer was cut off or refused, no tool was run', 'câu trả lời bị cắt hoặc từ chối, không chạy tool nào'),
   [/^(\S+) asked for the same (\S+) call (\d+) times$/, (who, tool, n) => `${who} xin ${tool} giống hệt ${n} lần`],

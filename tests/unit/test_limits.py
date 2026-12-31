@@ -45,6 +45,32 @@ def test_stops_after_twenty_turns(tmp_path):
     assert subject.turns == 20
 
 
+def test_stops_when_the_run_has_worked_too_long(tmp_path):
+    subject = agent(tmp_path, [read("a"), submit()])
+    now = [0.0]
+    subject.budget = Budget(1_000_000, max_seconds=100, clock=lambda: now[0])
+    now[0] = 101
+    assert stop_reason(subject) == "time_limit"
+    assert subject.budget.used == 0  # stopped before the call, not after
+
+
+def test_time_spent_waiting_for_a_person_does_not_count():
+    now = [0.0]
+    budget = Budget(1000, max_seconds=100, clock=lambda: now[0])
+    now[0], budget.idle = 250, 200
+    assert budget.seconds_left() == 50
+    budget.check(1)
+
+
+def test_one_call_cannot_outlast_the_time_left(tmp_path):
+    subject = agent(tmp_path, [submit()])
+    given, replayed = [], subject.model
+    subject.model = lambda messages, left, timeout: given.append(timeout) or replayed(messages, left, timeout)
+    subject.budget = Budget(1_000_000, max_seconds=30, clock=lambda: 0.0)
+    subject.run("task")
+    assert given == [30]
+
+
 def test_stops_on_the_third_identical_call(tmp_path):
     subject = agent(tmp_path, [read("a")] * 5)
     assert stop_reason(subject) == "no_progress"

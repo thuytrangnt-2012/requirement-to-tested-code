@@ -9,6 +9,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+from .agent import MAX_SECONDS
 from .cli_backend import EFFORTS, cli_model
 from .fake_backend import replay
 from .trace import describe
@@ -27,6 +28,8 @@ def arguments(argv):
     parser.add_argument("--run", help="id of a run to continue")
     parser.add_argument("--from", dest="from_step", type=int, help="rerun from this step (1 to 9)")
     parser.add_argument("--max-tokens", type=int, help=f"token limit, default {DEFAULT_MAX_TOKENS}")
+    parser.add_argument("--max-minutes", type=int,
+                        help=f"working time limit for each start or resume, default {MAX_SECONDS // 60}")
     parser.add_argument("--model", help="model for every step")
     parser.add_argument("--effort", choices=EFFORTS, help="effort for every step")
     parser.add_argument("--set", action="append", default=[], metavar="STEP=MODEL:EFFORT",
@@ -99,9 +102,12 @@ def main(argv=None, ask=keyboard, backend=None, runs_dir=PROJECT / "runs", origi
         workflow.state["config"] = configure(workflow.state["config"], args, parser)
         if args.max_tokens:
             workflow.state["max_tokens"] = args.max_tokens
+        if args.max_minutes:
+            workflow.state["max_seconds"] = args.max_minutes * 60
     else:
         config = configure(DEFAULT_CONFIG, args, parser)
-        workflow.create(args.request, origin, args.max_tokens or DEFAULT_MAX_TOKENS, config)
+        workflow.create(args.request, origin, args.max_tokens or DEFAULT_MAX_TOKENS, config,
+                        args.max_minutes * 60 if args.max_minutes else MAX_SECONDS)
     write(f"run {run_id}: {workflow.state['request']}")
     try:
         state = workflow.run(args.from_step)

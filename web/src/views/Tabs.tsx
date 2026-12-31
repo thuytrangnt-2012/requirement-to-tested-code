@@ -115,7 +115,7 @@ export function OrchTab({ meta, run, events }: Props) {
       {back.map((e) => <p key={e.seq} className="font-semibold text-you">{sv(e.what)}</p>)}
       <h2 className="text-[15px] font-semibold">{t('limits')}</h2>
       <Grid head={[t('limit'), t('value')]} rows={[[t('lWorkers'), meta.limits.workers], [t('lDepth'), meta.limits.depth],
-        [t('lFixes'), meta.limits.fixes], [t('lSameFile'), t('lRefuse')], [t('lTurns'), meta.limits.turns], [t('lSame'), meta.limits.same_call],
+        [t('lFixes'), meta.limits.fixes], [t('lSameFile'), t('lRefuse')], [t('lMinutes'), meta.limits.minutes], [t('lTurns'), meta.limits.turns], [t('lSame'), meta.limits.same_call],
         [t('lModel'), meta.limits.model]]} />
     </Panel>
   )

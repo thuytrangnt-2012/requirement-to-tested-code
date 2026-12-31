@@ -5,7 +5,7 @@ export type Meta = {
   steps: string[]; roles: string[]; models: Record<string, string>; efforts: string[]; config: Config; max_tokens: number
   tools: { server: string; tools: string[]; permission: 'allow' | 'ask' | 'deny'; scope: string }[]
   skills: { name: string; description: string; description_vi: string }[]
-  limits: { turns: number; same_call: number; fixes: number; workers: number; depth: number; model: number; output: number; tool: number }
+  limits: { minutes: number; turns: number; same_call: number; fixes: number; workers: number; depth: number; model: number; output: number; tool: number }
   repos: string[]; docs: string[]
 }
 

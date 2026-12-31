@@ -277,6 +277,7 @@ function Live({ meta, run, events }: { meta: Meta; run: RunState; events: Ev[] }
         <Events events={events} className="max-h-96 lg:max-h-none lg:min-h-0 lg:flex-1" />
       </Panel>
       <Panel title={t('limits')} className="self-start">
+        <p>{t('lMinutes')}: {limits.minutes}</p>
         <p>{t('lTurns')}: {limits.turns}</p>
         <p>{t('lFixes')}: {limits.fixes}</p>
         <p>{t('lWorkers')}: {limits.workers}</p>

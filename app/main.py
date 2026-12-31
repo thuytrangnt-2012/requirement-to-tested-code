@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import orchestrator, skills
-from .agent import MAX_TURNS, SAME_CALL_LIMIT, TRIES
+from .agent import MAX_SECONDS, MAX_TURNS, SAME_CALL_LIMIT, TRIES
 from .cli_backend import EFFORTS
 from .fake_backend import replay
 from .run import PROJECT, live_backend
@@ -173,7 +173,7 @@ def create_app(backend=live_backend, runs_dir=PROJECT / "runs", origin=PROJECT /
         samples = Path(origin)
         return {"steps": STEPS, "roles": ROLES, "models": MODELS, "efforts": EFFORTS, "config": DEFAULT_CONFIG,
                 "max_tokens": DEFAULT_MAX_TOKENS, "tools": TOOLS, "skills": skills.catalog(),
-                "limits": {"turns": MAX_TURNS, "same_call": SAME_CALL_LIMIT, "fixes": orchestrator.MAX_REASSIGN, "workers": orchestrator.MAX_WORKERS,
+                "limits": {"minutes": MAX_SECONDS // 60, "turns": MAX_TURNS, "same_call": SAME_CALL_LIMIT, "fixes": orchestrator.MAX_REASSIGN, "workers": orchestrator.MAX_WORKERS,
                            "depth": orchestrator.MAX_DEPTH, **TRIES},
                 "repos": sorted(p.name for p in samples.iterdir() if p.is_dir()),
                 "docs": sorted(p.relative_to(samples).as_posix() for p in samples.glob("*/docs/**/*.md"))}
